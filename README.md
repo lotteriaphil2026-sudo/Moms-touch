@@ -61,6 +61,12 @@ Use PHP 8.4+, Composer 2, and Laravel’s PHP extensions, including PDO MySQL or
 
 7. Publish the operator’s final privacy/contact/retention notice and membership, plan, deposit, withdrawal, maturity/redemption, and eligibility terms. Replace the launch notices in `public/assets/app.js`. Verify reset-email delivery, sign-in/logout, member/admin isolation, and franchise submission on the actual HTTPS host. Then explicitly set `PORTAL_REGISTRATION_ENABLED=true` and run `php artisan config:cache` again.
 
+## Push notification setup
+
+Push notifications require a PHP deployment (not a static Sites-hosted publication), HTTPS, and browser/device permission. Generate a VAPID key pair on the server with `php artisan portal:push-keys`, then set `WEB_PUSH_VAPID_SUBJECT`, `WEB_PUSH_VAPID_PUBLIC_KEY`, and `WEB_PUSH_VAPID_PRIVATE_KEY` in the private `.env`. Keep the private key secret and preserve the same key pair after members subscribe. Run `php artisan config:cache` after changing the environment.
+
+Run a persistent queue worker for the database queue (for example, `php artisan queue:work --tries=3`) so queued notifications are delivered. The `push_subscriptions` migration must also have been applied. On iPhone/iPad, users must install the site to the Home Screen and enable notifications from that installed app.
+
 ## Wallet operations and approval rules
 
 `PORTAL_FINANCIAL_OPERATIONS_ENABLED=false` blocks member financial requests, admin reviews, direct credits, plan grants, and interest accrual. It remains off in the deployment template. Only enable it after the operator has established deposit evidence, payout instructions, reconciliation, and the plan/principal rules. `PORTAL_DEPOSIT_QR_DEMO_MODE=false` uses the configured BPI, LANDBANK, and Security Bank QR images; `true` marks deposit requests as demo-only and prevents approval. Rebuild the configuration cache after changing a flag.

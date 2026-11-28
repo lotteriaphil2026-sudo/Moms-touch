@@ -54,6 +54,19 @@ class PushNotificationsTest extends TestCase
         ]);
     }
 
+    public function test_home_page_exposes_only_the_public_vapid_key_to_the_browser(): void
+    {
+        config([
+            'webpush.vapid.public_key' => 'browser-visible-public-key',
+            'webpush.vapid.private_key' => 'server-only-private-key',
+        ]);
+
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('web_push_public_key: "browser-visible-public-key"', false)
+            ->assertDontSee('server-only-private-key');
+    }
+
     public function test_subscriptions_are_owned_by_the_signed_in_user_and_reject_untrusted_endpoints(): void
     {
         $member = User::factory()->create();
