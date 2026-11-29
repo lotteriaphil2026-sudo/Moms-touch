@@ -16,6 +16,31 @@ class HomeScreenBonusTest extends TestCase
         config(['portal.financial_operations_enabled' => true]);
     }
 
+    public function test_standalone_launch_marks_the_member_as_added_to_home_screen(): void
+    {
+        $member = $this->member();
+
+        $this->actingAs($member)
+            ->withHeader('X-Home-Screen-Standalone', 'true')
+            ->postJson('/portal/home-screen/mark-added')
+            ->assertOk()
+            ->assertJsonPath('ok', true)
+            ->assertJsonPath('home_screen_added', true);
+
+        $this->assertNotNull($member->fresh()->home_screen_added_at);
+    }
+
+    public function test_browser_tab_cannot_mark_home_screen_status(): void
+    {
+        $member = $this->member();
+
+        $this->actingAs($member)
+            ->postJson('/portal/home-screen/mark-added')
+            ->assertForbidden();
+
+        $this->assertNull($member->fresh()->home_screen_added_at);
+    }
+
     public function test_standalone_member_can_claim_the_bonus_once_and_receives_a_wallet_ledger_entry(): void
     {
         $member = $this->member();

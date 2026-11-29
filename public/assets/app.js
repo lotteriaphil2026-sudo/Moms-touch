@@ -494,6 +494,9 @@ async function init(){
  showPortalLoader(2000);
  splashLoginPending=preloadSplashLogin();
  if(native){try{state=await api('state');if(state.user)startPresenceHeartbeat();}catch{state=seed();serverError=true;}}
+ if(native&&state.user&&!state.user.is_admin&&!state.user.is_dummy&&isStandaloneMode()&&!state.user.home_screen_added){
+  try{await api('home-screen/mark-added','POST',{}, {'X-Home-Screen-Standalone':'true'});}catch(error){console.warn('Home Screen status could not be recorded.',error);}
+ }
  await loadGoogleOnboarding();
  splashPortalReady=true;
  render();

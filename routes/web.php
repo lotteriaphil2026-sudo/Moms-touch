@@ -35,6 +35,7 @@ Route::prefix('portal')->group(function () {
     Route::post('/forgot-password', [AuthController::class, 'forgot'])->middleware(['guest', 'throttle:5,1']);
     Route::middleware('auth')->group(function () {
         Route::post('/presence', [PortalController::class, 'presence'])->middleware('throttle:120,1');
+        Route::post('/home-screen/mark-added', [PortalController::class, 'markHomeScreenAdded'])->middleware('throttle:20,1');
         Route::post('/promotions/home-screen-bonus/claim', [PromotionController::class, 'claimHomeScreenBonus'])->middleware('throttle:3,1');
         Route::post('/promotions/korea-raffle/claim', [KoreaRaffleController::class, 'claim'])->middleware('throttle:5,1');
         Route::post('/logout', [AuthController::class, 'logout']);

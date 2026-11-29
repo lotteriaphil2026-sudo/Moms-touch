@@ -35,6 +35,20 @@ class PortalController extends Controller
 
         return response()->json(['ok' => true]);
     }
+    public function markHomeScreenAdded(Request $request): JsonResponse
+    {
+        abort_unless($request->header('X-Home-Screen-Standalone') === 'true', 403, 'Open Mom’s Touch from its Home Screen app first.');
+
+        $user = $request->user();
+        if (! $user->is_admin && ! $user->is_dummy && ! $user->home_screen_added_at) {
+            $user->forceFill(['home_screen_added_at' => now()])->save();
+        }
+
+        return response()->json([
+            'ok' => true,
+            'home_screen_added' => (bool) $user->home_screen_added_at,
+        ]);
+    }
     public function payloadForUser(User $user): array
     {
         app(InterestAccrualService::class)->accrue($user);
@@ -57,6 +71,7 @@ class PortalController extends Controller
                 'referral_code' => $user->referral_code, 'referrals_count' => $user->referrals()->count(),
                 'referral_code_changed' => (bool) $user->referral_code_changed,
                 'referrer' => $referrerData,
+                'home_screen_added' => (bool) $user->home_screen_added_at,
                 'home_screen_bonus_claimed' => app(HomeScreenBonusService::class)->hasClaimed($user),
             ],
             'wallet' => [
