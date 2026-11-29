@@ -780,3 +780,67 @@ body.splash-login-entering .auth-form-wrap{animation:splash-login-form-in 300ms 
 .menu-card:hover .menu-image img{
   transform:scale(1.03);
 }
+.menu-preview-event-image{
+  display:block;
+  width:100%;
+  aspect-ratio:628 / 515;
+  object-fit:cover;
+}
+.menu-preview-event-card .event-content{
+  padding-top:16px;
+}
+.menu-preview-event-card.is-highlighted{
+  outline:3px solid var(--yellow-bright);
+  outline-offset:4px;
+  box-shadow:0 0 0 10px rgba(255,189,46,.18),0 18px 38px rgba(48,43,36,.2);
+  animation:menu-preview-card-highlight 1.2s ease-in-out 3;
+}
+@keyframes menu-preview-card-highlight{
+  50%{box-shadow:0 0 0 14px rgba(255,189,46,.1),0 18px 38px rgba(48,43,36,.2)}
+}
+.modal-overlay.daily-promo-overlay{
+  inset:0 auto 0 50%;
+  width:100vw;
+  transform:translateX(-50%);
+  padding:16px;
+  background:rgba(0,0,0,.55);
+  backdrop-filter:none;
+}
+.modal.daily-promo-modal{
+  width:calc(100vw - 32px);
+  max-width:400px;
+  max-height:calc(100dvh - 32px);
+  padding:0;
+  overflow:auto;
+  border-radius:16px;
+  background:#fff;
+}
+.daily-promo-modal .daily-promo-title{
+  position:absolute;
+  width:1px;
+  height:1px;
+  padding:0;
+  margin:-1px;
+  overflow:hidden;
+  clip:rect(0,0,0,0);
+  white-space:nowrap;
+  border:0;
+}
+.daily-promo-link{
+  display:block;
+  line-height:0;
+}
+.daily-promo-image{
+  display:block;
+  width:100%;
+  height:auto;
+  aspect-ratio:4 / 5;
+}
+.daily-promo-modal .modal-close{
+  top:10px;
+  right:10px;
+  width:32px;
+  height:32px;
+  padding:5px;
+  background:rgba(255,255,255,.92);
+}

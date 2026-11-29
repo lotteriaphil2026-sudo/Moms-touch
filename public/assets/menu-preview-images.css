@@ -1,0 +1,11 @@
+#grid .visual>img.menu-product-image{
+  position:absolute;
+  inset:12px;
+  display:block;
+  width:calc(100% - 24px);
+  height:calc(100% - 24px);
+  max-width:calc(100% - 24px);
+  max-height:calc(100% - 24px);
+  object-fit:contain;
+  filter:drop-shadow(0 8px 8px rgba(48,40,32,.12));
+}
