@@ -3,6 +3,12 @@
 (() => {
     document.querySelector('.top > a')?.remove();
 
+    const heroArtImage = document.querySelector('.hero-art img');
+    if (heroArtImage) {
+        heroArtImage.src = '/assets/Crispy%20chicken%20burger%20under%20a%20golden%20eclipse.png';
+        heroArtImage.alt = 'Crispy chicken burger under a golden eclipse';
+    }
+
     if (location.pathname === '/assets/moms-touch-philippines-menu-preview.html') {
         history.replaceState(null, '', '/moms-touch-philippines-menu-preview');
     }
