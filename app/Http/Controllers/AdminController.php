@@ -1,7 +1,7 @@
 <?php
 namespace App\Http\Controllers;
 use App\Models\{AdminAction, InvestmentAllocation, MemberCertificate, MemberSignIn, User, Wallet, WalletRequest};
-use App\Services\{InterestAccrualService, PortalMoney, WalletAdministrationService, WalletRequestService, WebPushNotificationService};
+use App\Services\{HomeScreenBonusService, InterestAccrualService, PortalMoney, WalletAdministrationService, WalletRequestService, WebPushNotificationService};
 use Illuminate\Http\{JsonResponse, Request};
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -156,6 +156,21 @@ class AdminController extends Controller
         return response()->json([
             'message' => $changed ? ($label === null ? 'Member label removed.' : 'Member label updated.') : 'Member label is unchanged.',
             'admin_label' => $label,
+        ]);
+    }
+    public function markHomeScreenBonusClaimed(
+        Request $request,
+        User $user,
+        string $transactionReference,
+        HomeScreenBonusService $bonuses,
+    ): JsonResponse {
+        $marked = $bonuses->markExistingAdminCreditAsClaimed($request->user(), $user, $transactionReference);
+
+        return response()->json([
+            'message' => $marked
+                ? 'The existing ₱200 transfer is now marked as the Home Screen bonus. No additional funds were added.'
+                : 'This member has already claimed the Home Screen bonus. No changes were made.',
+            'marked' => $marked,
         ]);
     }
     public function saveContractAgreement(Request $request, User $user): JsonResponse
@@ -476,6 +491,11 @@ class AdminController extends Controller
         $payload = $portal->payloadForUser($user);
         $payload['user']['is_dummy'] = $user->is_dummy;
         $payload['user']['admin_label'] = $user->admin_label;
+        $payload['user']['home_screen_bonus_transaction_reference'] = DB::table('promotion_claims')
+            ->join('wallet_transactions', 'promotion_claims.wallet_transaction_id', '=', 'wallet_transactions.id')
+            ->where('promotion_claims.user_id', $user->id)
+            ->where('promotion_claims.promotion_key', HomeScreenBonusService::PROMOTION_KEY)
+            ->value('wallet_transactions.reference');
         $payload['wallet_requests'] = WalletRequest::where('user_id', $user->id)
             ->where('test_only', false)
             ->latest('id')
@@ -611,6 +631,26 @@ class AdminController extends Controller
         $input = $this->validateSend($request);
         $notificationQueued = $wallets->send($request->user(), $user, 'funds_sent', $input['amount'], null, $input['note'], $input['request_id']);
         return response()->json(['message' => 'Wallet credited.', 'notification_queued' => $notificationQueued, 'member' => $portal->payloadForUser($user)]);
+    }
+    public function grantHomeScreenBonus(Request $request, User $user, HomeScreenBonusService $bonuses, WebPushNotificationService $notifications): JsonResponse
+    {
+        $granted = $bonuses->grantManually($request->user(), $user);
+        $notificationQueued = $granted
+            ? $notifications->notify(
+                $user->id,
+                'An administrator added the one-time ₱200 Home Screen bonus to your wallet.',
+                '/#/wallet',
+                'Your Mom’s Touch bonus was added',
+            )
+            : false;
+
+        return response()->json([
+            'message' => $granted
+                ? 'The ₱200 Home Screen bonus was granted.'
+                : 'This member has already claimed the Home Screen bonus. No additional funds were added.',
+            'granted' => $granted,
+            'notification_queued' => $notificationQueued,
+        ]);
     }
     public function plans(Request $request, User $user, WalletAdministrationService $wallets, PortalController $portal): JsonResponse
     {

@@ -55,6 +55,8 @@ Route::prefix('portal')->group(function () {
             Route::post('/users/{user}/classification', [AdminController::class, 'classifyUser']);
             Route::post('/users/{user}/referral-preview', [AdminController::class, 'assignReferralPreview']);
             Route::post('/users/{user}/label', [AdminController::class, 'updateMemberLabel']);
+            Route::post('/users/{user}/home-screen-bonus', [AdminController::class, 'grantHomeScreenBonus']);
+            Route::post('/users/{user}/transactions/{transactionReference}/mark-home-screen-bonus', [AdminController::class, 'markHomeScreenBonusClaimed']);
             Route::post('/users/{user}/certificates', [AdminController::class, 'sendCertificate']);
             Route::post('/users/{user}/contract-agreement', [AdminController::class, 'saveContractAgreement']);
             Route::get('/deposit-users', [AdminController::class, 'depositUsers']);

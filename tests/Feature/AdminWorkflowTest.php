@@ -31,9 +31,13 @@ class AdminWorkflowTest extends TestCase
   $this->postJson('/portal/admin/users/'.$u->id.'/label',['label'=>'VIP'])->assertUnauthorized();
   $agreementUrl='https://drive.google.com/file/d/example/view';
   $this->postJson('/portal/admin/users/'.$u->id.'/contract-agreement',['contract_agreement_url'=>$agreementUrl])->assertUnauthorized();
+  $this->postJson('/portal/admin/users/'.$u->id.'/home-screen-bonus')->assertUnauthorized();
+  $this->postJson('/portal/admin/users/'.$u->id.'/transactions/'.(string)Str::uuid().'/mark-home-screen-bonus')->assertUnauthorized();
   $this->actingAs($u);foreach($urls as $url)$this->getJson($url)->assertForbidden();$this->getJson('/portal/admin/users/999999')->assertForbidden();$this->review($r)->assertForbidden();
   $this->postJson('/portal/admin/users/'.$u->id.'/label',['label'=>'VIP'])->assertForbidden();
   $this->postJson('/portal/admin/users/'.$u->id.'/contract-agreement',['contract_agreement_url'=>$agreementUrl])->assertForbidden();
+  $this->postJson('/portal/admin/users/'.$u->id.'/home-screen-bonus')->assertForbidden();
+  $this->postJson('/portal/admin/users/'.$u->id.'/transactions/'.(string)Str::uuid().'/mark-home-screen-bonus')->assertForbidden();
   $this->send($u,'funds',['is_admin'=>true])->assertForbidden();$this->send($u,'plans',['plan'=>'select','is_admin'=>true])->assertForbidden();$this->assertDatabaseCount('admin_actions',0);
  }
  public function test_admin_assigns_one_referral_preview_type_per_member(): void {
