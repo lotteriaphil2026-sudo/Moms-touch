@@ -4,7 +4,7 @@ icons.store='<path d="M3 10h18l-2-6H5l-2 6Zm2 1v10h14V11M9 21v-7h6v7M3 10a3 3 0 
 const I=(n,c='')=>`<svg class="${c}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[n]||icons.spark}</svg>`;
 const $=s=>document.querySelector(s);const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const cash=c=>new Intl.NumberFormat('en-PH',{style:'currency',currency:'PHP',minimumFractionDigits:2}).format(c/100);const short=c=>new Intl.NumberFormat('en-PH',{style:'currency',currency:'PHP',maximumFractionDigits:0}).format(c/100);
-const imageUrl=image=>image.startsWith('/')?image:`/assets/${image}`;
+const imageUrl=image=>image==='burger.webp'?'/assets/The%20iconic%20chicken%20burger.png':image.startsWith('/')?image:`/assets/${image}`;
 const native=!!window.PORTAL_CONFIG?.laravel;let serverError=false;
 const plans=investmentPlanDefinitions;
 const depositPlanRanges=plans.map((plan,index)=>({id:plan.id,label:plan.name.replace('Mom’s ',''),minimum:plan.min,maximum:plans[index+1]?plans[index+1].min-1:null}));
