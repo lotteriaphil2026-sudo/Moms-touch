@@ -21,7 +21,20 @@ Route::get('/forgot-password', fn () => redirect('/#/forgot'))->name('password.r
 Route::get('/moms-touch-korea-raffle.html', fn () => redirect('/moms-touch-korea-raffle', 301));
 Route::get('/moms-touch-korea-raffle', fn () => response()->file(public_path('moms-touch-korea-raffle.html')));
 Route::get('/moms-touch-philippines-menu-preview.html', fn () => redirect('/moms-touch-philippines-menu-preview', 301));
-Route::get('/moms-touch-philippines-menu-preview', fn () => response()->file(public_path('assets/moms-touch-philippines-menu-preview.html')));
+Route::get('/moms-touch-philippines-menu-preview', function (\Illuminate\Http\Request $request) {
+    $html = file_get_contents(public_path('assets/moms-touch-philippines-menu-preview.html'));
+    if ($html === false) {
+        throw new \RuntimeException('The Philippines menu preview page could not be read.');
+    }
+
+    $nonce = htmlspecialchars((string) $request->attributes->get('csp_nonce', ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $html = str_replace('<script>', '<script nonce="'.$nonce.'">', $html, $inlineScriptCount);
+    if ($inlineScriptCount !== 1) {
+        throw new \RuntimeException('The Philippines menu preview page must contain exactly one inline script.');
+    }
+
+    return response($html, 200, ['Content-Type' => 'text/html; charset=UTF-8']);
+});
 Route::get('/reset-password/{token}', fn (string $token) => view('reset-password', ['token' => $token]))->middleware('guest')->name('password.reset');
 Route::post('/reset-password', [AuthController::class, 'reset'])->middleware(['guest', 'throttle:6,1'])->name('password.update');
 Route::get('/auth/google/redirect', [GoogleAuthController::class, 'redirect'])->middleware('throttle:10,1')->name('google.redirect');
