@@ -764,3 +764,19 @@ body.splash-login-entering .auth-form-wrap{animation:splash-login-form-in 300ms 
 .deposit-qr-details>.btn{
   margin-top:16px;
 }
+
+.menu-image{
+  overflow:hidden;
+  isolation:isolate;
+}
+.menu-image img{
+  display:block;
+  width:84%;
+  height:84%;
+  max-width:100%;
+  max-height:100%;
+  object-fit:contain;
+}
+.menu-card:hover .menu-image img{
+  transform:scale(1.03);
+}
