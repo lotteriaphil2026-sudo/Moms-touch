@@ -43,6 +43,7 @@ Route::prefix('portal')->group(function () {
         Route::post('/notifications/read-all', [PortalController::class, 'markNotificationsRead'])->middleware('throttle:10,1');
         Route::post('/withdrawal-accounts', [WithdrawalAccountController::class, 'store'])->middleware('throttle:10,1');
         Route::delete('/withdrawal-accounts/{withdrawalAccount}', [WithdrawalAccountController::class, 'destroy'])->middleware('throttle:10,1');
+        Route::post('/push/subscriptions/status', [PushSubscriptionController::class, 'status'])->middleware('throttle:30,1');
         Route::post('/push/subscriptions', [PushSubscriptionController::class, 'store'])->middleware('throttle:10,1');
         Route::delete('/push/subscriptions', [PushSubscriptionController::class, 'destroy'])->middleware('throttle:10,1');
         Route::post('/franchise-applications', [FranchiseApplicationController::class, 'store'])->middleware('throttle:5,1');

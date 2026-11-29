@@ -10,6 +10,20 @@ use Illuminate\Validation\ValidationException;
 
 class PushSubscriptionController extends Controller
 {
+    public function status(Request $request): JsonResponse
+    {
+        $input = $request->validate([
+            'endpoint' => ['required', 'string', 'max:2048'],
+        ]);
+        $this->assertAllowedEndpoint($input['endpoint']);
+
+        return response()->json([
+            'subscribed' => PushSubscription::where('user_id', $request->user()->id)
+                ->where('endpoint_hash', hash('sha256', $input['endpoint']))
+                ->exists(),
+        ]);
+    }
+
     public function store(Request $request): JsonResponse
     {
         $input = $request->validate([

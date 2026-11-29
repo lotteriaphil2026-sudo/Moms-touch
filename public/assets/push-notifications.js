@@ -40,8 +40,8 @@ function decodePushKey(key){
  const decoded=atob((key+padding).replace(/-/g,'+').replace(/_/g,'/'));
  return Uint8Array.from(decoded,character=>character.charCodeAt(0));
 }
-async function pushApi(method,body){
- const response=await fetch('/portal/push/subscriptions',{
+async function pushApi(method,body,path='push/subscriptions'){
+ const response=await fetch('/portal/'+path,{
   method,
   credentials:'same-origin',
   headers:{
@@ -80,6 +80,18 @@ async function disablePush(){
   await subscription.unsubscribe();
  }
 }
+window.MomsTouchPush={
+ isSupported:pushSupported,
+ async isEnabled(){
+  if(!pushSupported())return false;
+  const registration=await navigator.serviceWorker.getRegistration('/');
+  const subscription=registration?await registration.pushManager.getSubscription():null;
+  if(!subscription)return false;
+  const result=await pushApi('POST',{endpoint:subscription.endpoint},'push/subscriptions/status');
+  return result.subscribed===true;
+ },
+ enable:enablePush
+};
 document.addEventListener('click',async event=>{
  const button=event.target.closest('[data-push-action]');
  if(!button)return;

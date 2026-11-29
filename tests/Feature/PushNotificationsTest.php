@@ -97,6 +97,21 @@ class PushNotificationsTest extends TestCase
         $this->assertDatabaseCount('push_subscriptions', 0);
     }
 
+    public function test_subscription_status_is_checked_for_the_current_user_and_device(): void
+    {
+        $member = User::factory()->create();
+        $otherMember = User::factory()->create();
+        $endpoint = $this->subscriptionPayload()['endpoint'];
+        $this->subscribe($member, $endpoint);
+
+        $this->actingAs($member)->postJson('/portal/push/subscriptions/status', ['endpoint' => $endpoint])
+            ->assertOk()
+            ->assertJsonPath('subscribed', true);
+        $this->actingAs($otherMember)->postJson('/portal/push/subscriptions/status', ['endpoint' => $endpoint])
+            ->assertOk()
+            ->assertJsonPath('subscribed', false);
+    }
+
     public function test_interest_investment_and_request_events_queue_only_after_successful_changes(): void
     {
         Queue::fake();
