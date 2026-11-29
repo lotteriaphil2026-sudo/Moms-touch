@@ -127,7 +127,7 @@ class KoreaRaffleTest extends TestCase
         Artisan::call('portal:korea-raffle-reminders');
         Queue::assertPushed(SendWebPushNotification::class, 2);
         Queue::assertPushed(SendWebPushNotification::class, fn (SendWebPushNotification $job) => $job->userId === $stillUnclaimed->id
-            && $job->url === '/moms-touch-korea-raffle.html'
+            && $job->url === '/moms-touch-korea-raffle'
             && $job->title === 'Your Korea raffle ticket is waiting'
             && $job->koreaRaffleReminderDate === '2026-11-28');
         Queue::assertNotPushed(SendWebPushNotification::class, fn (SendWebPushNotification $job) => $job->userId === $alreadyClaimed->id);
@@ -153,7 +153,7 @@ class KoreaRaffleTest extends TestCase
         $job = new SendWebPushNotification(
             $member->id,
             'Reminder',
-            '/moms-touch-korea-raffle.html',
+            '/moms-touch-korea-raffle',
             'Your Korea raffle ticket is waiting',
             false,
             null,

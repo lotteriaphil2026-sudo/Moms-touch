@@ -140,6 +140,27 @@
     $('claim-button').addEventListener('click', claim);
     $('close-dialog').addEventListener('click', () => $('success-dialog').close());
     $('raffle-login-link').href = '/#/login?return=korea-raffle';
+    const backButton = document.createElement('a');
+    backButton.href = '/#/events';
+    backButton.textContent = '← Back to portal';
+    backButton.setAttribute('aria-label', 'Back to Mom’s Touch portal events');
+    Object.assign(backButton.style, {
+        position: 'fixed',
+        top: '14px',
+        left: '14px',
+        zIndex: '20',
+        display: 'inline-flex',
+        alignItems: 'center',
+        minHeight: '42px',
+        padding: '0 14px',
+        borderRadius: '999px',
+        background: 'rgba(255, 255, 255, 0.96)',
+        color: '#30291e',
+        boxShadow: '0 8px 24px rgba(31, 24, 14, 0.16)',
+        fontWeight: '800',
+        textDecoration: 'none'
+    });
+    document.body.appendChild(backButton);
     document.addEventListener('visibilitychange', () => {
         if (!document.hidden) refresh();
     });

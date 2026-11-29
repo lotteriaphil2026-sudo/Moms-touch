@@ -84,7 +84,7 @@ Artisan::command('portal:korea-raffle-reminders', function (KoreaRaffleService $
                 if ($notifications->notify(
                     $user->id,
                     'You have not claimed today’s Korea raffle ticket yet. Claim one today for another entry.',
-                    '/moms-touch-korea-raffle.html',
+                    '/moms-touch-korea-raffle',
                     'Your Korea raffle ticket is waiting',
                     false,
                     null,

@@ -18,6 +18,8 @@ Route::get('/certificates/{certificate}/view', [AdminController::class, 'viewCer
     ->middleware('signed')
     ->name('certificates.view');
 Route::get('/forgot-password', fn () => redirect('/#/forgot'))->name('password.request');
+Route::get('/moms-touch-korea-raffle.html', fn () => redirect('/moms-touch-korea-raffle', 301));
+Route::get('/moms-touch-korea-raffle', fn () => response()->file(public_path('moms-touch-korea-raffle.html')));
 Route::get('/reset-password/{token}', fn (string $token) => view('reset-password', ['token' => $token]))->middleware('guest')->name('password.reset');
 Route::post('/reset-password', [AuthController::class, 'reset'])->middleware(['guest', 'throttle:6,1'])->name('password.update');
 Route::get('/auth/google/redirect', [GoogleAuthController::class, 'redirect'])->middleware('throttle:10,1')->name('google.redirect');
