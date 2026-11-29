@@ -298,6 +298,14 @@
 @media(max-width:600px){
   .admin-content .admin-stat{padding:20px}
 }
+.admin-member-directory-heading{justify-content:flex-start}
+.admin-member-account-filters{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.admin-member-account-filters .filter-chip{display:inline-flex;align-items:center;gap:7px;text-decoration:none}
+.admin-member-account-filters .filter-chip span{font-size:10px;opacity:.75}
+.admin-member-directory-heading>.btn-link{margin-left:auto}
+@media(max-width:600px){
+  .admin-member-directory-heading>.btn-link{margin-left:0}
+}
 @media(prefers-reduced-motion:reduce){
   .modal #admin-money-form :is(input,select,textarea),
   .modal #admin-review-form :is(select,textarea){transition:none}

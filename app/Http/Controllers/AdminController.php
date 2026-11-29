@@ -27,12 +27,18 @@ class AdminController extends Controller
     }
     public function users(Request $request): JsonResponse
     {
-        $input = $request->validate(['search' => ['nullable', 'string', 'max:100'], 'page' => ['nullable', 'integer', 'min:1']]);
+        $input = $request->validate([
+            'search' => ['nullable', 'string', 'max:100'],
+            'account_type' => ['nullable', Rule::in(['real', 'dummy'])],
+            'page' => ['nullable', 'integer', 'min:1'],
+        ]);
         $query = User::query()->with('referrer:id,name,email')->select(['id', 'name', 'email', 'phone', 'referrer_id', 'is_admin', 'is_dummy', 'admin_label', 'referral_preview_type', 'last_seen_at', 'created_at']);
         if ($term = trim($input['search'] ?? '')) {
             $query->where(fn ($q) => $q->where('name', 'like', '%'.$term.'%')->orWhere('email', 'like', '%'.$term.'%'));
         }
         $realTotal = (clone $query)->where('is_dummy', false)->count();
+        $dummyTotal = (clone $query)->where('is_dummy', true)->count();
+        $query->where('is_dummy', ($input['account_type'] ?? 'real') === 'dummy');
         $page = $query->latest('id')->paginate(25);
         $onlineSince = now()->subMinutes(2);
         $wallets = Wallet::whereIn('user_id', $page->getCollection()->pluck('id'))->get()->keyBy('user_id');
@@ -44,7 +50,7 @@ class AdminController extends Controller
             'is_online' => $u->last_seen_at?->greaterThanOrEqualTo($onlineSince) ?? false,
             'created_at' => $u->created_at->toIso8601String(), 'balance' => $wallets->get($u->id)?->balance_cents ?? 0,
             'invested' => $wallets->get($u->id)?->invested_cents ?? 0, 'held' => $wallets->get($u->id)?->held_cents ?? 0,
-        ]), 'page' => $page->currentPage(), 'last_page' => $page->lastPage(), 'total' => $page->total(), 'real_total' => $realTotal]);
+        ]), 'page' => $page->currentPage(), 'last_page' => $page->lastPage(), 'total' => $page->total(), 'real_total' => $realTotal, 'dummy_total' => $dummyTotal]);
     }
     public function classifyUser(Request $request, User $user): JsonResponse
     {

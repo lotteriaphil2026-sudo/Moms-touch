@@ -295,6 +295,17 @@ class AdminWorkflowTest extends TestCase
   $this->getJson('/portal/admin/users/'.$u->id)->assertOk()->assertJsonPath('user.id',$u->id)->assertJsonMissingPath('user.password')->assertJsonMissingPath('user.remember_token')->assertJsonStructure(['wallet','investments','transactions','wallet_requests','franchise_applications']);
   $this->getJson('/portal/admin/overview')->assertOk()->assertJsonPath('stats.members',2);$this->getJson('/portal/admin/audit')->assertOk()->assertJsonCount(0,'items');
  }
+ public function test_admin_directory_separates_real_and_dummy_accounts(): void {
+  $real=$this->member();$dummy=$this->member();$dummy->forceFill(['is_dummy'=>true])->save();$admin=$this->member(true);
+  $this->actingAs($admin);
+  $this->getJson('/portal/admin/users?account_type=real')->assertOk()
+   ->assertJsonPath('total',2)->assertJsonPath('real_total',2)->assertJsonPath('dummy_total',1)
+   ->assertJsonFragment(['id'=>$real->id,'is_dummy'=>false])
+   ->assertJsonMissing(['id'=>$dummy->id,'is_dummy'=>true]);
+  $this->getJson('/portal/admin/users?account_type=dummy')->assertOk()
+   ->assertJsonPath('total',1)->assertJsonPath('items.0.id',$dummy->id)->assertJsonPath('items.0.is_dummy',true);
+  $this->getJson('/portal/admin/users?account_type=other')->assertUnprocessable();
+ }
  public function test_member_presence_is_private_and_admin_directory_only_receives_online_status(): void {
   $member=$this->member();$admin=$this->member(true);
   $this->postJson('/portal/presence')->assertUnauthorized();
@@ -313,9 +324,10 @@ class AdminWorkflowTest extends TestCase
   $this->postJson('/portal/admin/users/'.$member->id.'/classification',['classification'=>'dummy','secret_key'=>str_repeat('s',48),'request_id'=>$requestId])
    ->assertOk()->assertJsonPath('classification','dummy')->assertJsonPath('is_dummy',true)->assertJsonMissingPath('secret_key');
   $this->getJson('/portal/admin/overview')->assertOk()->assertJsonPath('stats.members',0);
-  $directoryResponse=$this->getJson('/portal/admin/users')->assertOk()
-   ->assertJsonPath('total',2)
-   ->assertJsonPath('real_total',1);
+  $directoryResponse=$this->getJson('/portal/admin/users?account_type=dummy')->assertOk()
+   ->assertJsonPath('total',1)
+   ->assertJsonPath('real_total',1)
+   ->assertJsonPath('dummy_total',1);
   $directory=$directoryResponse->json('items');
   $this->assertContains($member->id,array_column($directory,'id'));
   $this->assertTrue(collect($directory)->firstWhere('id',$member->id)['is_dummy']);
