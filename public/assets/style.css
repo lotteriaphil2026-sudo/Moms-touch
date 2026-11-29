@@ -783,7 +783,7 @@ body.splash-login-entering .auth-form-wrap{animation:splash-login-form-in 300ms 
 .menu-preview-event-image{
   display:block;
   width:100%;
-  aspect-ratio:628 / 515;
+  aspect-ratio:16 / 9;
   object-fit:cover;
 }
 .menu-preview-event-card .event-content{

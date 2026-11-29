@@ -1,3 +1,9 @@
+.hero > .menu-preview-hero-image{
+  display:block;
+  width:100%;
+  height:auto;
+}
+
 #grid .visual>img.menu-product-image{
   position:absolute;
   inset:12px;

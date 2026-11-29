@@ -3,10 +3,13 @@
 (() => {
     document.querySelector('.top > a')?.remove();
 
-    const heroArtImage = document.querySelector('.hero-art img');
-    if (heroArtImage) {
-        heroArtImage.src = '/assets/Crispy%20chicken%20burger%20under%20a%20golden%20eclipse.png';
-        heroArtImage.alt = 'Crispy chicken burger under a golden eclipse';
+    const hero = document.querySelector('.hero');
+    if (hero) {
+        const heroImage = document.createElement('img');
+        heroImage.className = 'menu-preview-hero-image';
+        heroImage.src = '/assets/Crispy%20chicken%20burger%20under%20a%20golden%20eclipse.png?v=20261129-full-image-hero';
+        heroImage.alt = 'Crispy chicken burger under a golden eclipse';
+        hero.replaceChildren(heroImage);
     }
 
     if (location.pathname === '/assets/moms-touch-philippines-menu-preview.html') {
