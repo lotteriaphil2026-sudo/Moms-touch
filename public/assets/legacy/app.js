@@ -76,7 +76,7 @@ const events = [{
   tag: 'FRESH FROM THE KITCHEN',
   headline: 'A little crunch. A lot to love.',
   desc: 'Crispy chicken, rich cheese, and a little Mom’s Touch. Explore a comforting new favorite, made for the moments that deserve something good.',
-  image: 'burger.webp',
+  image: '/Sesame%20crispy%20chicken%20burger.png',
   style: 'yellow',
   date: 'November 17 – 30, 2026',
   status: 'ongoing',
@@ -98,7 +98,7 @@ const events = [{
   tag: 'A LITTLE SOMETHING FOR YOU',
   headline: 'Your seat at the table.',
   desc: 'Your member space brings wallet activity, investment allocations, events, and menu favorites into one thoughtfully simple place.',
-  image: 'fillet.webp',
+  image: '/Crispy%20chicken%20fillet%20burger.png',
   style: 'brown',
   date: 'November 1 – December 31, 2026',
   status: 'ongoing',
@@ -250,13 +250,13 @@ const menu = [{
   id: 'wings',
   name: 'Original Chicken Wings',
   cat: 'Chicken',
-  image: 'chicken.webp',
+  image: '/Chicken%20wings.png',
   desc: 'Golden, savory chicken wings with a satisfying crispy finish.'
 }, {
   id: 'fries',
   name: 'Cajun French Fries',
   cat: 'Sides',
-  image: 'fries.webp',
+  image: '/Cajun%20fries%20in%20a%20Mom%E2%80%99s%20Touch%20pouch.png',
   desc: 'Golden fries with a warm, savory Cajun seasoning.'
 }];
 function seed() {
@@ -773,10 +773,10 @@ function eventsPage() {
   }
   const isPromotion = eventTab === 'promotions',
     cards = isPromotion ? [koreaRafflePromotion] : events.filter(e => e.status === 'ongoing');
-  return heading('GOOD FOOD. GOOD MOMENTS.', 'A little more to look forward to.', 'Discover the latest bites, moments, member updates, and promotions.') + `<div class="tabs" role="tablist" aria-label="Events and promotions">${[['ongoing', 'Ongoing events', events.filter(e => e.status === 'ongoing').length], ['promotions', 'Promotions', 2]].map(([id, name, count]) => `<button class="tab ${eventTab === id ? 'active' : ''}" role="tab" aria-selected="${eventTab === id}" data-action="event-tab" data-id="${id}">${name}<span class="count">${count}</span></button>`).join('')}</div><section class="events-grid" aria-label="${isPromotion ? 'Promotions' : 'Ongoing events'}">${cards.map(eventCard).join('')}${isPromotion ? homeScreenBonusCard() : ''}</section>${isPromotion ? `<div class="demo-notice">${I('spark')}Promotion details, eligibility, and ticket claiming are available on each promotion card.</div>` : ''}`;
+  return heading('GOOD FOOD. GOOD MOMENTS.', 'A little more to look forward to.', 'Discover the latest bites, moments, member updates, and promotions.') + `<div class="tabs" role="tablist" aria-label="Events and promotions">${[['ongoing', 'Ongoing events', events.filter(e => e.status === 'ongoing').length], ['promotions', 'Promotions', 2]].map(([id, name, count]) => `<button class="tab ${eventTab === id ? 'active' : ''}" role="tab" aria-selected="${eventTab === id}" data-action="event-tab" data-id="${id}">${name}<span class="count">${count}</span></button>`).join('')}<button class="tab" role="tab" aria-selected="false" data-action="event-menu">Our Menu</button></div><section class="events-grid" aria-label="${isPromotion ? 'Promotions' : 'Ongoing events'}">${cards.map(eventCard).join('')}${isPromotion ? homeScreenBonusCard() : ''}</section>${isPromotion ? `<div class="demo-notice">${I('spark')}Promotion details, eligibility, and ticket claiming are available on each promotion card.</div>` : ''}`;
 }
 function menuPage() {
-  return heading('FRESH FROM THE KITCHEN', 'Made with care. Craved by you.', 'A few favorites for your next feel-good moment.') + `<div class="filters" aria-label="Menu categories">${['All', 'Burgers', 'Chicken', 'Sides'].map(c => `<button class="filter-chip ${c === menuFilter ? 'active' : ''}" data-action="menu-filter" data-id="${c}" aria-pressed="${c === menuFilter}">${c}</button>`).join('')}</div><section class="menu-grid">${menu.filter(m => menuFilter === 'All' || m.cat === menuFilter).map(m => `<article class="menu-card"><div class="menu-image"><img src="/assets/${m.image}" alt="${m.name}" loading="lazy"></div><h3>${m.name}</h3><p>${m.desc}</p><button class="btn-link" data-action="menu-detail" data-id="${m.id}">Take a closer look ${I('arrow')}</button></article>`).join('')}</section><div class="demo-notice">${I('burger')}Menu inspiration only. Availability varies by location.</div>`;
+  return heading('FRESH FROM THE KITCHEN', 'Made with care. Craved by you.', 'A few favorites for your next feel-good moment.') + `<div class="filters" aria-label="Menu categories">${['All', 'Burgers', 'Chicken', 'Sides'].map(c => `<button class="filter-chip ${c === menuFilter ? 'active' : ''}" data-action="menu-filter" data-id="${c}" aria-pressed="${c === menuFilter}">${c}</button>`).join('')}</div><section class="menu-grid">${menu.filter(m => menuFilter === 'All' || m.cat === menuFilter).map(m => `<article class="menu-card"><div class="menu-image"><img src="${imageUrl(m.image)}" alt="${m.name}" loading="lazy"></div><h3>${m.name}</h3><p>${m.desc}</p><button class="btn-link" data-action="menu-detail" data-id="${m.id}">Take a closer look ${I('arrow')}</button></article>`).join('')}</section><div class="demo-notice">${I('burger')}Menu inspiration only. Availability varies by location.</div>`;
 }
 function referralUrl(code) {
   const url = new URL('/', window.location.origin);
@@ -1414,6 +1414,10 @@ document.addEventListener('click', async e => {
   if (action === 'event-tab') {
     eventTab = id;
     render();
+    return;
+  }
+  if (action === 'event-menu') {
+    go('menu');
     return;
   }
   if (action === 'menu-filter') {
