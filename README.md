@@ -63,7 +63,7 @@ Use PHP 8.4+, Composer 2, and Laravel’s PHP extensions, including PDO MySQL or
 
 ## Push notification setup
 
-Push notifications require a PHP deployment (not a static Sites-hosted publication), HTTPS, and browser/device permission. Generate a VAPID key pair on the server with `php artisan portal:push-keys`, then set `WEB_PUSH_VAPID_SUBJECT`, `WEB_PUSH_VAPID_PUBLIC_KEY`, and `WEB_PUSH_VAPID_PRIVATE_KEY` in the private `.env`. Keep the private key secret and preserve the same key pair after members subscribe. Run `php artisan config:cache` after changing the environment.
+Push notifications require a PHP deployment (not a static Sites-hosted publication), HTTPS, and browser/device permission. Generate a VAPID key pair on the server with `php artisan portal:push-keys`, then set `WEB_PUSH_VAPID_SUBJECT`, `WEB_PUSH_VAPID_PUBLIC_KEY`, and `WEB_PUSH_VAPID_PRIVATE_KEY` in the private `.env`. Keep the private key secret and preserve the same key pair after members subscribe. Run `php artisan config:cache` after changing the environment. New-registration alerts are delivered only to administrators who enable notifications from the Phone Notifications panel on the admin overview, on each device where they want to receive alerts.
 
 Run a persistent queue worker for the database queue (for example, `php artisan queue:work --tries=3`) so queued notifications are delivered. The `push_subscriptions` migration must also have been applied. On iPhone/iPad, users must install the site to the Home Screen and enable notifications from that installed app.
 

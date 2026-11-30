@@ -32,9 +32,8 @@ async function updatePushPanel() {
     pushStatus('Notifications are blocked for this site. Allow them in your browser or device settings, then try again.', 'enable', true);
     return;
   }
-  const registration = await navigator.serviceWorker.getRegistration('/');
-  const subscription = registration ? await registration.pushManager.getSubscription() : null;
-  pushStatus(subscription ? 'Phone notifications are on for this device.' : 'Phone notifications are off for this device.', subscription ? 'disable' : 'enable');
+  const subscribed = await window.MomsTouchPush.isEnabled();
+  pushStatus(subscribed ? 'Phone notifications are on for this device.' : 'Phone notifications are off for this device.', subscribed ? 'disable' : 'enable');
 }
 function decodePushKey(key) {
   const padding = '='.repeat((4 - key.length % 4) % 4);

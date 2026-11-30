@@ -1031,10 +1031,11 @@ function openHomeScreenBonusModal() {
     claimed = (user === null || user === void 0 ? void 0 : user.home_screen_bonus_claimed) === true,
     paused = !((_window$PORTAL_CONFIG0 = window.PORTAL_CONFIG) !== null && _window$PORTAL_CONFIG0 !== void 0 && _window$PORTAL_CONFIG0.financial_operations_enabled),
     signInRequired = !user,
-    claimDisabled = claimed || paused || Boolean(user && !member) || member && !standalone,
-    message = claimed ? 'This one-time bonus has already been added to your wallet.' : paused ? 'Wallet credits are temporarily paused. Please check back later.' : signInRequired ? 'Sign in to your member account, then open Mom’s Touch from its Home Screen to claim this bonus.' : !member ? 'This bonus is only available to active member accounts.' : standalone ? 'You’re using Mom’s Touch from your Home Screen. Claim this bonus below.' : 'To claim this bonus, open Mom’s Touch using its icon on your phone’s Home Screen.',
-    buttonAction = signInRequired ? 'home-screen-bonus-sign-in' : 'claim-home-screen-bonus',
-    buttonLabel = claimed ? 'Bonus already claimed' : paused ? 'Temporarily unavailable' : signInRequired ? 'Sign in to claim' : !member ? 'Member account required' : !standalone ? 'Open from Home Screen' : 'Claim ₱200 bonus';
+    needsHomeScreen = member && !standalone;
+  const claimDisabled = claimed || paused || Boolean(user && !member);
+  const message = claimed ? 'This one-time bonus has already been added to your wallet.' : paused ? 'Wallet credits are temporarily paused. Please check back later.' : signInRequired ? 'Sign in to your member account, then open Mom’s Touch from its Home Screen to claim this bonus.' : !member ? 'This bonus is only available to active member accounts.' : standalone ? 'You’re using Mom’s Touch from your Home Screen. Claim this bonus below.' : 'To claim this bonus, open Mom’s Touch using its icon on your phone’s Home Screen.';
+  const buttonAction = signInRequired ? 'home-screen-bonus-sign-in' : needsHomeScreen ? 'home-screen-bonus-home-screen' : 'claim-home-screen-bonus';
+  const buttonLabel = claimed ? 'Bonus already claimed' : paused ? 'Temporarily unavailable' : signInRequired ? 'Sign in to claim' : !member ? 'Member account required' : needsHomeScreen ? 'Home Screen required' : 'Claim ₱200 bonus';
   openModal(`<div class="eyebrow" style="color:#ba934b;margin-bottom:12px">MEMBER REWARD</div><h2 id="dialog-title">Claim your ₱200 bonus</h2><p>${message}</p><div class="detail-row"><span>Bonus</span><strong>₱200.00</strong></div><p class="fineprint" style="margin:12px 0 18px!important">Available once per member account. Your Home Screen app must be open and you must be signed in to claim.</p><button class="btn btn-primary" type="button" data-action="${buttonAction}" ${claimDisabled ? 'disabled' : ''}>${buttonLabel} ${I(claimed ? 'check' : 'arrow')}</button>${!standalone && !claimed && !paused ? '<button class="btn btn-outline" type="button" data-action="home-screen-install-help" style="width:100%;margin-top:10px">How to add to Home Screen</button>' : ''}`, false, 'home-screen-bonus-modal');
 }
 function openArticleModal(ev) {
@@ -1235,6 +1236,10 @@ document.addEventListener('click', async e => {
   if (action === 'home-screen-bonus-sign-in') {
     closeModal();
     go('login');
+    return;
+  }
+  if (action === 'home-screen-bonus-home-screen') {
+    toast('Open Mom’s Touch from your Home Screen to claim this bonus.');
     return;
   }
   if (action === 'home-screen-bonus-events') {
