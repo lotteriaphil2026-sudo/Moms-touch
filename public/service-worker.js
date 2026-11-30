@@ -27,7 +27,7 @@ self.addEventListener('push', event => {
 
 self.addEventListener('notificationclick', event => {
     event.notification.close();
-    const target = new URL(event.notification.data?.url || '/#/wallet', self.location.origin);
+    const target = new URL((event.notification.data && event.notification.data.url) || '/#/wallet', self.location.origin);
     if (target.origin !== self.location.origin) {
         return;
     }

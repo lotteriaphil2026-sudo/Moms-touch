@@ -68,6 +68,8 @@ class PortalTest extends TestCase
             ->assertSee('rel="icon" type="image/png" sizes="512x512" href="/assets/home-screen-icon-512.png"', false)
             ->assertSee('rel="apple-touch-icon" sizes="512x512" href="/assets/home-screen-icon-512.png"', false)
             ->assertSee('rel="manifest" href="/site.webmanifest"', false)
+            ->assertSee('/assets/legacy/investment-plans.js?v=20261130-chrome74-compat', false)
+            ->assertSee('/assets/legacy/app.js?v=20261130-chrome74-compat', false)
             ->assertSee('PORTAL_CONFIG')
             ->assertSee('property="og:title"', false)
             ->assertSee('property="og:image"', false)

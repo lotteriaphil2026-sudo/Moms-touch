@@ -1,6 +1,6 @@
 # Mom’s Touch — Laravel member portal
 
-Laravel 12 / PHP 8.4+ application with an English member portal, server-owned wallet balances, administrator approvals, plan assignments, and franchise applications. Ready-to-serve frontend assets are included in `public/assets`; no Node build is required.
+Laravel 12 / PHP 8.4+ application with an English member portal, server-owned wallet balances, administrator approvals, plan assignments, and franchise applications. Ready-to-serve frontend assets are included in `public/assets`; rebuilding the Chrome 74-compatible browser scripts requires Node.js and `npm run build:legacy`.
 
 ## Current launch state
 
@@ -116,6 +116,8 @@ Authenticated members can submit contact/location details, an optional budget an
 Events and menu content remain illustrative. Replace them with approved operator content before advertising live offers. Brand/product photography comes from the official Mom’s Touch Mongolia press kit; confirm usage for the intended publication. DM Sans and Manrope font licenses are included in `public/assets/licenses/`.
 
 ## Verification and package contents
+
+The portal and standalone pages load generated compatibility scripts from `public/assets/legacy`. When changing a source script in `public/assets`, regenerate those files with `npm install` and `npm run build:legacy` before deployment.
 
 ```bash
 composer install
