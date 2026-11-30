@@ -1,5 +1,5 @@
 <?php
-use App\Http\Controllers\{AdminController, AuthController, FranchiseApplicationController, GoogleAuthController, KoreaRaffleController, PortalController, PromotionController, PushSubscriptionController, WithdrawalAccountController};
+use App\Http\Controllers\{AdminBackupController, AdminController, AuthController, FranchiseApplicationController, GoogleAuthController, KoreaRaffleController, PortalController, PromotionController, PushSubscriptionController, WithdrawalAccountController};
 use App\Http\Middleware\EnsureAdministrator;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
@@ -66,6 +66,7 @@ Route::prefix('portal')->group(function () {
         Route::post('/franchise-applications', [FranchiseApplicationController::class, 'store'])->middleware('throttle:5,1');
         Route::post('/transactions', [PortalController::class, 'transact'])->middleware('throttle:30,1');
         Route::prefix('admin')->middleware([EnsureAdministrator::class, 'throttle:60,1'])->group(function () {
+            Route::get('/backup', [AdminBackupController::class, 'download'])->middleware('throttle:5,1')->name('admin.backup');
             Route::get('/overview', [AdminController::class, 'overview']);
             Route::get('/users', [AdminController::class, 'users']);
             Route::get('/users/{user}', [AdminController::class, 'user']);

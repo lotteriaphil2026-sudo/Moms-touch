@@ -67,6 +67,10 @@ Push notifications require a PHP deployment (not a static Sites-hosted publicati
 
 Run a persistent queue worker for the database queue (for example, `php artisan queue:work --tries=3`) so queued notifications are delivered. The `push_subscriptions` migration must also have been applied. On iPhone/iPad, users must install the site to the Home Screen and enable notifications from that installed app.
 
+## Admin data backups
+
+Administrators can download a full backup from the admin overview. The ZIP contains JSON exports of every table on the active database connection and files from the local and public storage disks. It includes sensitive database values such as password hashes and tokens; store it securely. It does not include application code, `.env` secrets, or files on remote disks. The PHP `zip` extension must be enabled.
+
 ## Wallet operations and approval rules
 
 `PORTAL_FINANCIAL_OPERATIONS_ENABLED=false` blocks member financial requests, admin reviews, direct credits, plan grants, and interest accrual. It remains off in the deployment template. Only enable it after the operator has established deposit evidence, payout instructions, reconciliation, and the plan/principal rules. `PORTAL_DEPOSIT_QR_DEMO_MODE=false` uses the configured BPI, LANDBANK, and Security Bank QR images; `true` marks deposit requests as demo-only and prevents approval. Rebuild the configuration cache after changing a flag.
