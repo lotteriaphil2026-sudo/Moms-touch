@@ -777,6 +777,17 @@ body.splash-login-entering .auth-form-wrap{animation:splash-login-form-in 300ms 
   max-height:100%;
   object-fit:contain;
 }
+@media(max-width:600px){
+  .member-feature-page .tabs{
+    gap:4px;
+  }
+  .member-feature-page .tabs .tab{
+    padding-right:8px;
+    padding-left:8px;
+    font-size:10px;
+    white-space:nowrap;
+  }
+}
 .menu-card:hover .menu-image img{
   transform:scale(1.03);
 }
