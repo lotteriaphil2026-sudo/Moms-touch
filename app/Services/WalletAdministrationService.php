@@ -15,8 +15,12 @@ class WalletAdministrationService
         abort_unless(in_array($action, ['funds_sent', 'plan_assigned'], true), 422, 'Invalid admin action.');
         $cents = PortalMoney::cents($amount);
         $details = $action === 'plan_assigned' ? config('portal.plans.'.$plan) : null;
-        if ($action === 'plan_assigned' && (!$details || $cents < $details['minimum_cents'])) {
-            throw ValidationException::withMessages(['amount' => 'Enter at least the selected plan’s minimum amount.']);
+        if ($action === 'plan_assigned' && (
+            ! $details
+            || $cents < $details['minimum_cents']
+            || ($details['maximum_cents'] !== null && $cents > $details['maximum_cents'])
+        )) {
+            throw ValidationException::withMessages(['amount' => 'Enter an amount within the selected plan’s range.']);
         }
         $note = trim($note);
         $fingerprint = hash('sha256', $action.'|'.$member->id.'|'.$cents.'|'.($details ? $plan : '').'|'.$note);

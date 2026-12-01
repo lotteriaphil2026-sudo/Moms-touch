@@ -33,6 +33,33 @@ class InterestAccrualTest extends TestCase
             $this->assertSame($daily, app(InterestAccrualService::class)->accrue($user, $inv->started_at->addDay()));
         }
     }
+    public function test_prime_investments_stop_at_the_last_cent_before_signature(): void
+    {
+        $user = User::factory()->create();
+        Wallet::create(['user_id' => $user->id]);
+        $wallets = app(WalletService::class);
+        $wallets->transact($user, 'deposit', '300000', null, (string) Str::uuid());
+
+        $this->actingAs($user)->postJson('/portal/transactions', [
+            'type' => 'invest',
+            'amount' => '250000',
+            'plan' => 'prime',
+            'request_id' => (string) Str::uuid(),
+        ])->assertUnprocessable()->assertJsonValidationErrors('amount');
+        $this->assertDatabaseCount('investment_allocations', 0);
+
+        $this->postJson('/portal/transactions', [
+            'type' => 'invest',
+            'amount' => '249999.99',
+            'plan' => 'prime',
+            'request_id' => (string) Str::uuid(),
+        ])->assertOk();
+        $this->assertDatabaseHas('investment_allocations', [
+            'user_id' => $user->id,
+            'plan' => 'prime',
+            'amount_cents' => 24999999,
+        ]);
+    }
     public function test_first_credit_requires_a_full_24_hours_and_repeated_processing_is_idempotent(): void
     {
         [$user, $inv] = $this->investment(); $interest = app(InterestAccrualService::class);

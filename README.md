@@ -85,11 +85,11 @@ When enabled:
 
 ## Supplied plan terms
 
-| Plan | Minimum | Daily simple interest | Term | Daily at minimum | Term interest at minimum |
+| Plan | Principal range | Daily simple interest | Term | Daily at minimum | Term interest at minimum |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Mom’s Select | ₱5,000 | 0.60% | 160 days | ₱30 | ₱4,800 |
-| Mom’s Prime | ₱50,000 | 0.70% | 130 days | ₱350 | ₱45,500 |
-| Mom’s Signature | ₱250,000 | 0.90% | 100 days | ₱2,250 | ₱225,000 |
+| Mom’s Select | ₱5,000.00–₱49,999.99 | 0.60% | 160 days | ₱30 | ₱4,800 |
+| Mom’s Prime | ₱50,000.00–₱249,999.99 | 0.70% | 130 days | ₱350 | ₱45,500 |
+| Mom’s Signature | ₱250,000.00 and above | 0.90% | 100 days | ₱2,250 | ₱225,000 |
 
 These are the operator-supplied configuration, not a promise of actual payment. Each allocation snapshots its rate and term. Interest is simple on the original principal, rounded half up to centavos per day, for completed 24-hour periods. Credits begin after 24 hours, catch up idempotently, and stop at the term. Principal remains allocated: no automatic principal redemption, release, or payout policy has been implemented. Finalize that process before enabling financial operations.
 

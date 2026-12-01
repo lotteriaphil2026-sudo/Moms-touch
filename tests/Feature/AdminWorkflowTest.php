@@ -253,6 +253,15 @@ class AdminWorkflowTest extends TestCase
   $this->postJson('/portal/admin/users/'.$u->id.'/plans/'.$new->id.'/upgrade',[
    'amount'=>'7000','plan'=>'prime','reason'=>'No increase',
  ])->assertUnprocessable();
+
+   $this->postJson('/portal/admin/users/'.$u->id.'/plans/'.$new->id.'/upgrade',[
+    'amount'=>'250000','plan'=>'prime','reason'=>'Above Prime maximum',
+  ])->assertUnprocessable();
+
+   $this->postJson('/portal/admin/users/'.$u->id.'/plans/'.$new->id.'/upgrade',[
+    'amount'=>'249999.99','plan'=>'prime','reason'=>'At Prime maximum',
+  ])->assertOk();
+   $this->assertDatabaseHas('investment_allocations',['user_id'=>$u->id,'plan'=>'prime','amount_cents'=>24999999,'status'=>'active']);
  }
  public function test_admin_can_stop_an_active_plan_without_refunding_capital_or_erasing_history(): void {
   $u=$this->member(false,'1000');$admin=$this->member(true);
@@ -285,7 +294,7 @@ class AdminWorkflowTest extends TestCase
  }
  public function test_admin_amount_minimum_plan_and_reason_validation(): void {
   $u=$this->member();$this->actingAs($this->member(true));
-  $this->send($u,'plans',['amount'=>'49999.99','plan'=>'prime'])->assertUnprocessable();$this->send($u,'plans',['plan'=>'invalid'])->assertUnprocessable();
+  $this->send($u,'plans',['amount'=>'49999.99','plan'=>'prime'])->assertUnprocessable();$this->send($u,'plans',['amount'=>'250000','plan'=>'prime'])->assertUnprocessable();$this->send($u,'plans',['plan'=>'invalid'])->assertUnprocessable();
   foreach(['-100','1e4','100.001','1000001','99.99'] as $amount)$this->send($u,'funds',['amount'=>$amount])->assertUnprocessable();
   $this->send($u,'funds',['note'=>''])->assertUnprocessable();$this->assertDatabaseCount('admin_actions',0);$this->assertDatabaseCount('investment_allocations',0);
  }

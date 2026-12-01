@@ -181,11 +181,8 @@ class PortalController extends Controller
     private function validateDepositPlanAmount(string $plan, string $amount): void
     {
         $plans = config('portal.plans');
-        $planIds = array_keys($plans);
-        $planIndex = array_search($plan, $planIds, true);
         $minimum = $plans[$plan]['minimum_cents'];
-        $nextPlanId = $planIds[$planIndex + 1] ?? null;
-        $maximum = $nextPlanId === null ? null : $plans[$nextPlanId]['minimum_cents'] - 1;
+        $maximum = $plans[$plan]['maximum_cents'];
         $amountCents = PortalMoney::cents($amount, null);
 
         if ($amountCents < $minimum || ($maximum !== null && $amountCents > $maximum)) {

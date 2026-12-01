@@ -17,8 +17,12 @@ class WalletService
             throw ValidationException::withMessages(['amount' => 'Enter an amount between ₱100 and ₱1,000,000.']);
         }
         $planDetails = config('portal.plans.'.$plan);
-        if ($type === 'invest' && (!$planDetails || $cents < $planDetails['minimum_cents'])) {
-            throw ValidationException::withMessages(['amount' => 'This amount is below the plan’s minimum allocation.']);
+        if ($type === 'invest' && (
+            ! $planDetails
+            || $cents < $planDetails['minimum_cents']
+            || ($planDetails['maximum_cents'] !== null && $cents > $planDetails['maximum_cents'])
+        )) {
+            throw ValidationException::withMessages(['amount' => 'This amount is outside the selected plan’s allocation range.']);
         }
         $fingerprint = hash('sha256', $type.'|'.$cents.'|'.($type === 'invest' ? $plan : ''));
         $created = DB::transaction(function () use ($user, $type, $cents, $plan, $planDetails, $requestId, $fingerprint) {

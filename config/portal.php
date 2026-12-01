@@ -7,8 +7,8 @@ return [
     // Basis points are fractions of one percent: 60 bps = 0.60% per day.
     'referral_incentive_basis_points' => 500,
     'plans' => [
-        'select' => ['name' => 'Mom’s Select', 'minimum_cents' => 500000, 'daily_rate_bps' => 60, 'term_days' => 160],
-        'prime' => ['name' => 'Mom’s Prime', 'minimum_cents' => 5000000, 'daily_rate_bps' => 70, 'term_days' => 130],
-        'signature' => ['name' => 'Mom’s Signature', 'minimum_cents' => 25000000, 'daily_rate_bps' => 90, 'term_days' => 100],
+        'select' => ['name' => 'Mom’s Select', 'minimum_cents' => 500000, 'maximum_cents' => 4999999, 'daily_rate_bps' => 60, 'term_days' => 160],
+        'prime' => ['name' => 'Mom’s Prime', 'minimum_cents' => 5000000, 'maximum_cents' => 24999999, 'daily_rate_bps' => 70, 'term_days' => 130],
+        'signature' => ['name' => 'Mom’s Signature', 'minimum_cents' => 25000000, 'maximum_cents' => null, 'daily_rate_bps' => 90, 'term_days' => 100],
     ],
 ];

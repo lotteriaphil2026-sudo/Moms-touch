@@ -311,9 +311,12 @@ class AdminController extends Controller
         abort_unless(is_array($details), 422, 'Choose a valid plan.');
 
         $newCents = PortalMoney::cents(str_replace(['₱', ',', ' '], '', $input['amount']));
-        if ($newCents < $details['minimum_cents']) {
+        if (
+            $newCents < $details['minimum_cents']
+            || ($details['maximum_cents'] !== null && $newCents > $details['maximum_cents'])
+        ) {
             throw \Illuminate\Validation\ValidationException::withMessages([
-                'amount' => 'Enter at least the selected plan’s minimum amount.',
+                'amount' => 'Enter an amount within the selected plan’s range.',
             ]);
         }
 

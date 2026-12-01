@@ -353,7 +353,7 @@ function openAdminSend(id, type) {
   const account = cachedAdminMember(id),
     u = account.user;
   const plan = plans[0];
-  openModal(`<div class="eyebrow admin-modal-eyebrow">ADMIN · ${type === 'plan' ? 'PLAN ASSIGNMENT' : 'WALLET CREDIT'}</div><h2 id="dialog-title">${type === 'plan' ? 'Assign a plan' : 'Send funds'}</h2><p>Recipient: <strong>${esc(u.name)}</strong><br>${esc(u.email)}</p><form id="admin-money-form" data-kind="${type}" data-member="${esc(id)}" data-request-id="${requestId()}"><div class="admin-form-fields">${type === 'plan' ? `<div class="field"><label for="admin-plan">Package / plan</label><select name="plan" id="admin-plan">${plans.map(p => `<option value="${p.id}">${p.name} · starts at ${short(p.min)}</option>`).join('')}</select></div>` : ''}<div class="field"><label for="admin-amount">${type === 'plan' ? 'Plan principal' : 'Wallet credit'} in PHP</label><input id="admin-amount" name="amount" type="text" inputmode="decimal" maxlength="12" required placeholder="5000.00" ${type === 'plan' ? `value="${plan.min / 100}"` : ''}><p class="field-hint">Enter 100 to 1,000,000 pesos, without commas.</p></div><div class="field"><label for="admin-note">Reason for this action</label><textarea id="admin-note" name="note" required minlength="3" maxlength="500" rows="3" placeholder="A short note for the activity log"></textarea></div><p class="admin-form-notice">${type === 'plan' ? 'This adds an admin-funded plan to the member’s account. The member’s available wallet balance is not charged.' : 'This credits the member’s internal wallet balance.'} No real bank or e-wallet payment is sent.</p><button class="btn btn-primary" type="submit">Review ${type === 'plan' ? 'plan assignment' : 'wallet credit'} ${I('arrow')}</button></div><div id="admin-operation-review" hidden></div><div class="form-message" role="alert"></div></form>`);
+  openModal(`<div class="eyebrow admin-modal-eyebrow">ADMIN · ${type === 'plan' ? 'PLAN ASSIGNMENT' : 'WALLET CREDIT'}</div><h2 id="dialog-title">${type === 'plan' ? 'Assign a plan' : 'Send funds'}</h2><p>Recipient: <strong>${esc(u.name)}</strong><br>${esc(u.email)}</p><form id="admin-money-form" data-kind="${type}" data-member="${esc(id)}" data-request-id="${requestId()}"><div class="admin-form-fields">${type === 'plan' ? `<div class="field"><label for="admin-plan">Package / plan</label><select name="plan" id="admin-plan">${plans.map(p => `<option value="${p.id}">${p.name} · ${adminPlanAmountRange(p)}</option>`).join('')}</select></div>` : ''}<div class="field"><label for="admin-amount">${type === 'plan' ? 'Plan principal' : 'Wallet credit'} in PHP</label><input id="admin-amount" name="amount" type="text" inputmode="decimal" maxlength="12" required placeholder="5000.00" ${type === 'plan' ? `value="${plan.min / 100}"` : ''}><p class="field-hint">Enter an amount from 100 to 1,000,000 pesos; commas are added automatically.</p></div><div class="field"><label for="admin-note">Reason for this action</label><textarea id="admin-note" name="note" required minlength="3" maxlength="500" rows="3" placeholder="A short note for the activity log"></textarea></div><p class="admin-form-notice">${type === 'plan' ? 'This adds an admin-funded plan to the member’s account. The member’s available wallet balance is not charged.' : 'This credits the member’s internal wallet balance.'} No real bank or e-wallet payment is sent.</p><button class="btn btn-primary" type="submit">Review ${type === 'plan' ? 'plan assignment' : 'wallet credit'} ${I('arrow')}</button></div><div id="admin-operation-review" hidden></div><div class="form-message" role="alert"></div></form>`);
 }
 function openAdminHomeScreenBonus(id) {
   if (!isPortalAdmin()) return;
@@ -389,13 +389,28 @@ function openAdminStopPlan(userId, allocationId) {
   const allocation = (account.investments || []).find(inv => String(inv.allocation_id) === String(allocationId));
   openModal(`<div class="eyebrow admin-modal-eyebrow">ADMIN · STOP ACTIVE PLAN</div><h2 id="dialog-title">Stop ${esc((allocation === null || allocation === void 0 ? void 0 : allocation.name) || 'this plan')}?</h2><p>Member: <strong>${esc(u.name)}</strong><br>Principal: <strong>${allocation ? cash(allocation.amount) : 'Not available'}</strong></p><form id="admin-stop-plan-form" data-user-id="${esc(userId)}" data-allocation-id="${esc(allocationId)}"><div class="field"><label for="admin-stop-plan-reason">Reason for stopping this plan</label><textarea id="admin-stop-plan-reason" name="reason" required minlength="3" maxlength="500" rows="3" placeholder="Upgrade or other reason"></textarea></div><p class="admin-form-notice">The plan will become stopped. Existing interest history and total earnings will remain. The principal will not be returned to the available wallet balance.</p><div class="form-message" role="alert"></div><button class="btn btn-primary" type="submit">Stop plan ${I('arrow')}</button></form>`);
 }
+function adminPlanAmountRange(plan) {
+  return plan.max === null ? `${cash(plan.min)} and above` : `${cash(plan.min)}–${cash(plan.max)}`;
+}
+function adminUpgradeAmountHint(plan, currentAmount) {
+  return `${plan.name} amount range is ${adminPlanAmountRange(plan)}. New amount must exceed the current principal of ${cash(currentAmount)}. Commas and an optional ₱ sign are accepted.`;
+}
+function validateAdminUpgrade(form, data) {
+  const plan = plans.find(item => item.id === data.plan);
+  if (!plan) throw new Error('Choose a valid plan.');
+  const amount = moneyCents(String(data.amount).replace(/[₱,\s]/g, ''));
+  const currentAmount = Number(form.dataset.currentAmount) || 0;
+  if (amount < plan.min || plan.max !== null && amount > plan.max) throw new Error(`${plan.name} amount must be ${adminPlanAmountRange(plan)}.`);
+  if (amount <= currentAmount) throw new Error(`The new amount must exceed the current principal of ${cash(currentAmount)}.`);
+}
 function openAdminUpgradePlan(userId, allocationId) {
   if (!isPortalAdmin()) return;
   const account = cachedAdminMember(userId),
     u = account.user;
   const allocation = (account.investments || []).find(inv => String(inv.allocation_id) === String(allocationId));
-  const minimum = (allocation === null || allocation === void 0 ? void 0 : allocation.amount) || 0;
-  openModal(`<div class="eyebrow admin-modal-eyebrow">ADMIN · UPGRADE ACTIVE PLAN</div><h2 id="dialog-title">Upgrade ${esc((allocation === null || allocation === void 0 ? void 0 : allocation.name) || 'plan')}</h2><p>Member: <strong>${esc(u.name)}</strong><br>Current amount: <strong>${allocation ? cash(allocation.amount) : 'Not available'}</strong></p><form id="admin-upgrade-plan-form" data-user-id="${esc(userId)}" data-allocation-id="${esc(allocationId)}"><div class="field"><label for="admin-upgrade-plan">Selected plan</label><select id="admin-upgrade-plan" name="plan" required>${plans.map(p => `<option value="${p.id}" ${(allocation === null || allocation === void 0 ? void 0 : allocation.plan) === p.id ? 'selected' : ''}>${p.name} · ${rateLabel(p.rateBps)} daily</option>`).join('')}</select></div><div class="field"><label for="admin-upgrade-amount">New principal amount in PHP</label><input id="admin-upgrade-amount" name="amount" type="text" inputmode="decimal" required placeholder="e.g. 7,000.00"><small>Must exceed ${allocation ? cash(allocation.amount) : 'the current plan amount'}. Commas and an optional ₱ sign are accepted.</small></div><div class="field"><label for="admin-upgrade-reason">Reason for upgrade</label><textarea id="admin-upgrade-reason" name="reason" required minlength="3" maxlength="500" rows="3" placeholder="Upgrade reason"></textarea></div><p class="admin-form-notice">The old plan will become stopped. The new plan will become active with the higher amount. Previous interest history and earnings will remain intact.</p><div class="form-message" role="alert"></div><button class="btn btn-primary" type="submit">Upgrade plan ${I('arrow')}</button></form>`);
+  const currentAmount = (allocation === null || allocation === void 0 ? void 0 : allocation.amount) || 0;
+  const selectedPlan = plans.find(plan => plan.id === (allocation === null || allocation === void 0 ? void 0 : allocation.plan)) || plans[0];
+  openModal(`<div class="eyebrow admin-modal-eyebrow">ADMIN · UPGRADE ACTIVE PLAN</div><h2 id="dialog-title">Upgrade ${esc((allocation === null || allocation === void 0 ? void 0 : allocation.name) || 'plan')}</h2><p>Member: <strong>${esc(u.name)}</strong><br>Current amount: <strong>${allocation ? cash(allocation.amount) : 'Not available'}</strong></p><form id="admin-upgrade-plan-form" data-user-id="${esc(userId)}" data-allocation-id="${esc(allocationId)}" data-current-amount="${currentAmount}"><div class="field"><label for="admin-upgrade-plan">Selected plan</label><select id="admin-upgrade-plan" name="plan" required>${plans.map(p => `<option value="${p.id}" ${(allocation === null || allocation === void 0 ? void 0 : allocation.plan) === p.id ? 'selected' : ''}>${p.name} · ${rateLabel(p.rateBps)} daily</option>`).join('')}</select></div><div class="field"><label for="admin-upgrade-amount">New principal amount in PHP</label><input id="admin-upgrade-amount" name="amount" type="text" inputmode="decimal" required placeholder="e.g. 7,000.00"><small id="admin-upgrade-amount-hint">${selectedPlan ? adminUpgradeAmountHint(selectedPlan, currentAmount) : 'Choose a valid plan.'}</small></div><div class="field"><label for="admin-upgrade-reason">Reason for upgrade</label><textarea id="admin-upgrade-reason" name="reason" required minlength="3" maxlength="500" rows="3" placeholder="Upgrade reason"></textarea></div><p class="admin-form-notice">The old plan will become stopped. The new plan will become active with the higher amount. Previous interest history and earnings will remain intact.</p><div class="form-message" role="alert"></div><button class="btn btn-primary" type="submit">Upgrade plan ${I('arrow')}</button></form>`);
 }
 function openAdminCertificate(id) {
   var _plans$;
@@ -418,7 +433,7 @@ function showAdminMoneyReview(form, data) {
     p = plans.find(x => x.id === data.plan),
     account = cachedAdminMember(form.dataset.member);
   if (amount < 10000 || amount > 100000000) throw new Error('Enter an amount between ₱100 and ₱1,000,000.');
-  if (kind === 'plan' && (!p || amount < p.min)) throw new Error(`This plan starts at ${short((p === null || p === void 0 ? void 0 : p.min) || 500000)}.`);
+  if (kind === 'plan' && (!p || amount < p.min || p.max !== null && amount > p.max)) throw new Error(`This plan amount must be ${p ? adminPlanAmountRange(p) : 'within a valid plan range'}.`);
   if (data.note.trim().length < 3) throw new Error('Enter a reason of at least 3 characters.');
   form.querySelector('.admin-form-fields').hidden = true;
   const review = form.querySelector('#admin-operation-review');
@@ -598,11 +613,13 @@ document.addEventListener('submit', async e => {
   e.stopImmediatePropagation();
   if (!isPortalAdmin() || isLoading) return;
   const data = Object.fromEntries(new FormData(form));
+  if (typeof data.amount === 'string') data.amount = data.amount.replace(/,/g, '');
   try {
     if (form.id === 'admin-money-form' && form.dataset.stage !== 'confirm') {
       showAdminMoneyReview(form, data);
       return;
     }
+    if (form.id === 'admin-upgrade-plan-form') validateAdminUpgrade(form, data);
     isLoading = true;
     form.querySelectorAll('button[type=submit]').forEach(b => b.disabled = true);
     if (form.id === 'admin-label-form') {
@@ -697,9 +714,16 @@ window.setInterval(async () => {
   }
 }, 30000);
 document.addEventListener('change', event => {
+  if (event.target.id === 'admin-upgrade-plan') {
+    const form = event.target.form;
+    const plan = plans.find(v => v.id === event.target.value);
+    const hint = form && form.querySelector('#admin-upgrade-amount-hint');
+    if (plan && hint) hint.textContent = adminUpgradeAmountHint(plan, Number(form.dataset.currentAmount) || 0);
+  }
   if (event.target.id === 'admin-plan') {
     const p = plans.find(v => v.id === event.target.value);
     const amount = document.getElementById('admin-amount');
-    if (p && moneyCents(amount.value) < p.min) amount.value = String(p.min / 100);
+    const cents = moneyCents(amount.value);
+    if (p && (cents < p.min || p.max !== null && cents > p.max)) amount.value = String(p.min / 100);
   }
 });

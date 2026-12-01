@@ -64,11 +64,11 @@ const imageUrl = image => image === 'burger.webp' ? '/assets/The%20iconic%20chic
 const native = !!((_window$PORTAL_CONFIG = window.PORTAL_CONFIG) !== null && _window$PORTAL_CONFIG !== void 0 && _window$PORTAL_CONFIG.laravel);
 let serverError = false;
 const plans = investmentPlanDefinitions;
-const depositPlanRanges = plans.map((plan, index) => ({
+const depositPlanRanges = plans.map(plan => ({
   id: plan.id,
   label: plan.name.replace('Mom’s ', ''),
   minimum: plan.min,
-  maximum: plans[index + 1] ? plans[index + 1].min - 1 : null
+  maximum: plan.max
 }));
 const events = [{
   id: 1,
@@ -965,6 +965,10 @@ function openModal(content, wide = false, modifier = '') {
   modalReturnFocus = document.activeElement;
   const memberModal = state.user && state.user.is_admin !== true ? 'member-modal' : '';
   $('#modal-root').innerHTML = `<div class="modal-overlay" data-overlay="true"><section class="modal ${wide ? 'wide' : ''} ${modifier} ${memberModal}" role="dialog" aria-modal="true" aria-labelledby="dialog-title" tabindex="-1"><button class="modal-close" data-action="close" aria-label="Close dialog">${I('close')}</button>${content}</section></div>`;
+  $('#modal-root').querySelectorAll('input[name="amount"]').forEach(input => {
+    if (input.maxLength > 0) input.maxLength += 4;
+    formatMoneyInput(input);
+  });
   $('#app').inert = true;
   document.body.style.overflow = 'hidden';
   currentModal = 'open';
@@ -1060,10 +1064,45 @@ function errorIn(form, msg, success = false) {
   form.querySelector('.form-message').innerHTML = `<div class="${success ? 'form-success' : 'form-error'}">${esc(msg)}</div>`;
 }
 function moneyCents(v) {
+  v = String(v).replace(/,/g, '');
   if (!/^\d+(\.\d{1,2})?$/.test(v)) return 0;
   const [whole, frac = ''] = v.split('.');
   const c = Number(whole) * 100 + Number(frac.padEnd(2, '0'));
   return Number.isSafeInteger(c) ? c : 0;
+}
+function moneyCursorPosition(value, position, formatted) {
+  const before = value.slice(0, position),
+    decimal = before.indexOf('.'),
+    wholeDigits = (before.slice(0, decimal < 0 ? before.length : decimal).match(/\d/g) || []).length;
+  if (decimal >= 0 && formatted.includes('.')) {
+    const fractionDigits = (before.slice(decimal + 1).match(/\d/g) || []).length;
+    return formatted.indexOf('.') + 1 + Math.min(fractionDigits, formatted.length - formatted.indexOf('.') - 1);
+  }
+  let index = 0,
+    digits = 0;
+  while (index < formatted.length && digits < wholeDigits) {
+    if (/\d/.test(formatted[index])) digits++;
+    index++;
+  }
+  while (formatted[index] === ',') index++;
+  return index;
+}
+function formatMoneyInput(input) {
+  const value = input.value,
+    focused = document.activeElement === input,
+    start = focused && typeof input.selectionStart === 'number' ? input.selectionStart : value.length,
+    end = focused && typeof input.selectionEnd === 'number' ? input.selectionEnd : start,
+    clean = value.replace(/[,\s₱]/g, '');
+  if (!/^\d*\.?\d*$/.test(clean)) return;
+  const decimal = clean.indexOf('.'),
+    whole = decimal < 0 ? clean : clean.slice(0, decimal),
+    fraction = decimal < 0 ? '' : clean.slice(decimal + 1),
+    formatted = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',') + (decimal < 0 ? '' : '.' + fraction);
+  if (formatted === value) return;
+  const nextStart = moneyCursorPosition(value, start, formatted),
+    nextEnd = moneyCursorPosition(value, end, formatted);
+  input.value = formatted;
+  input.setSelectionRange(nextStart, nextEnd);
 }
 function amountModal(type, planId = 'select') {
   if (type === 'invest') {
@@ -1079,7 +1118,7 @@ function amountModal(type, planId = 'select') {
   const deposit = type === 'deposit';
   const payoutOptions = (state.withdrawal_accounts || []).map(account => `<option value="${esc(account.id)}">${account.type === 'e_wallet' ? 'E-wallet' : 'Bank'} · ${esc(account.provider)} · ${esc(account.account_holder)} · ••••${esc(account.last_four)}</option>`).join('');
   const amountChoices = deposit ? `<div class="amount-presets deposit-plan-presets" role="group" aria-label="Choose a deposit plan">${depositPlanRanges.map(plan => `<button type="button" data-action="deposit-plan" data-id="${plan.id}" aria-pressed="false">${plan.label}</button>`).join('')}</div><input type="hidden" name="deposit_plan"><p id="deposit-plan-range" class="deposit-plan-range" role="status" aria-live="polite">Choose a plan to see its allowed amount range.</p>` : `<div class="amount-presets">${[1000, 5000, 10000].map(a => `<button type="button" data-action="preset" data-id="${a}">${short(a * 100)}</button>`).join('')}</div>`;
-  openModal(`<h2 id="dialog-title">${deposit ? 'Request a deposit.' : 'Request a withdrawal.'}</h2><p>${deposit ? 'Choose Select, Prime, or Signature to see the allowed amount range, then select a payment option to view its QR code.' : 'Choose a saved payout account. The selected details will be included with this request for admin review.'}</p><form id="money-form" data-type="${type}" data-request-id="${requestId()}">${deposit ? '' : `<div class="field"><label for="withdrawal-account-choice">Send withdrawal to</label><select id="withdrawal-account-choice" name="withdrawal_account_id" required>${payoutOptions}</select><a class="btn-link" href="#/account">Manage saved accounts</a></div>`}<div class="field"><label for="money-amount">Amount in Philippine Pesos</label><input id="money-amount" name="amount" type="${deposit ? 'number' : 'text'}" inputmode="decimal" ${deposit ? 'step="0.01" disabled' : ''} placeholder="${deposit ? 'Select a plan first' : '0.00'}" required maxlength="${deposit ? '17' : '12'}" autocomplete="off"></div>${amountChoices}${deposit ? '' : `<div class="detail-row" style="margin-bottom:20px"><span>Available balance</span><strong>${cash(state.wallet.balance)}</strong></div>`}<div class="field"><label for="wallet-request-note">Reference or note (optional)</label><input id="wallet-request-note" name="note" maxlength="500" placeholder="A short note for the reviewing admin"></div><div class="form-message" role="status"></div><button class="btn btn-primary" type="submit">${deposit ? 'Continue to payment selection' : 'Submit withdrawal request'}${I('arrow')}</button><p class="fineprint">For deposits, complete payment using the selected payment QR and keep your receipt. The deposit remains pending until an admin verifies it. Withdrawals remain pending for admin review.</p></form>`);
+  openModal(`<h2 id="dialog-title">${deposit ? 'Request a deposit.' : 'Request a withdrawal.'}</h2><p>${deposit ? 'Choose Select, Prime, or Signature to see the allowed amount range, then select a payment option to view its QR code.' : 'Choose a saved payout account. The selected details will be included with this request for admin review.'}</p><form id="money-form" data-type="${type}" data-request-id="${requestId()}">${deposit ? '' : `<div class="field"><label for="withdrawal-account-choice">Send withdrawal to</label><select id="withdrawal-account-choice" name="withdrawal_account_id" required>${payoutOptions}</select><a class="btn-link" href="#/account">Manage saved accounts</a></div>`}<div class="field"><label for="money-amount">Amount in Philippine Pesos</label><input id="money-amount" name="amount" type="text" inputmode="decimal" ${deposit ? 'disabled' : ''} placeholder="${deposit ? 'Select a plan first' : '0.00'}" required maxlength="${deposit ? '22' : '12'}" autocomplete="off"></div>${amountChoices}${deposit ? '' : `<div class="detail-row" style="margin-bottom:20px"><span>Available balance</span><strong>${cash(state.wallet.balance)}</strong></div>`}<div class="field"><label for="wallet-request-note">Reference or note (optional)</label><input id="wallet-request-note" name="note" maxlength="500" placeholder="A short note for the reviewing admin"></div><div class="form-message" role="status"></div><button class="btn btn-primary" type="submit">${deposit ? 'Continue to payment selection' : 'Submit withdrawal request'}${I('arrow')}</button><p class="fineprint">For deposits, complete payment using the selected payment QR and keep your receipt. The deposit remains pending until an admin verifies it. Withdrawals remain pending for admin review.</p></form>`);
 }
 function openDepositBankModal(data) {
   pendingDeposit = {
@@ -1160,7 +1199,11 @@ async function applyTransaction(type, raw, planId, requestId, note = '', withdra
   const amount = moneyCents(raw);
   if (amount < 10000 || amount > 100000000) throw new Error('Enter an amount between ₱100 and ₱1,000,000, with up to two decimal places.');
   const plan = plans.find(p => p.id === planId);
-  if (type === 'invest' && (!plan || amount < plan.min)) throw new Error(`The minimum ${(plan === null || plan === void 0 ? void 0 : plan.name) || ''} allocation is ${short((plan === null || plan === void 0 ? void 0 : plan.min) || 100000)}.`);
+  const planRange = depositPlanRanges.find(item => item.id === planId);
+  if (type === 'invest') {
+    if (!plan || !planRange) throw new Error('Choose a valid investment plan.');
+    if (amount < planRange.minimum || planRange.maximum !== null && amount > planRange.maximum) throw new Error(`The ${planRange.label} amount must be ${cash(planRange.minimum)}${planRange.maximum === null ? ' or more' : ` to ${cash(planRange.maximum)}`}.`);
+  }
   if (type !== 'deposit' && amount > state.wallet.balance) throw new Error('This amount is more than your available wallet balance.');
   state = await api('transactions', 'POST', {
     type,
@@ -1308,6 +1351,7 @@ document.addEventListener('click', async e => {
     input.min = (plan.minimum / 100).toFixed(2);
     if (plan.maximum === null) input.removeAttribute('max');else input.max = (plan.maximum / 100).toFixed(2);
     input.value = (plan.minimum / 100).toFixed(2);
+    formatMoneyInput(input);
     form.querySelectorAll('[data-action="deposit-plan"]').forEach(button => {
       const selected = button.dataset.id === plan.id;
       button.classList.toggle('active', selected);
@@ -1358,6 +1402,7 @@ document.addEventListener('click', async e => {
   }
   if (action === 'preset') {
     $('#money-amount').value = id;
+    formatMoneyInput($('#money-amount'));
     $('#money-amount').focus();
     return;
   }
@@ -1502,6 +1547,7 @@ document.addEventListener('click', async e => {
   }
 });
 document.addEventListener('input', e => {
+  if (e.target.tagName === 'INPUT' && e.target.name === 'amount' && e.target.type === 'text') formatMoneyInput(e.target);
   if (e.target.id === 'portal-search') searchResults(e.target.value);
   if (e.target.id === 'profile-referral-code') {
     e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9 -]/g, '');
@@ -1516,6 +1562,7 @@ document.addEventListener('submit', async e => {
   e.preventDefault();
   if (isLoading) return;
   const data = Object.fromEntries(new FormData(form));
+  if (typeof data.amount === 'string') data.amount = data.amount.replace(/,/g, '');
   const submit = form.querySelector('[type=submit]');
   isLoading = true;
   submit.disabled = true;
