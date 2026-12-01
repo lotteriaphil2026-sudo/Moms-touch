@@ -1,6 +1,6 @@
 'use strict';
 
-var _window$PORTAL_CONFIG, _state, _state$franchise_appl;
+var _window$PORTAL_CONFIG, _state, _state$franchise_appl, _window$PORTAL_CONFIG11;
 const icons = {
   grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
   wallet: '<path d="M20 8V6a2 2 0 0 0-2-2H6a3 3 0 0 0 0 6h14v10H6a3 3 0 0 1-3-3V7"/><path d="M20 12h-5v5h5"/><path d="M17 14.5h.01"/>',
@@ -1541,7 +1541,7 @@ document.addEventListener('click', async e => {
   }
   if (action === 'privacy' || action === 'terms') {
     const privacy = action === 'privacy';
-    const text = native ? privacy ? 'Your account stores your name, email, phone number, birthday, address, gender, marital status, referral code and referrer relationship, password hash, wallet records, saved withdrawal account details, and any franchise details you submit. Withdrawal account holder names and account numbers are encrypted at rest; authorized administrators can view the payout details attached to withdrawal requests. Your authenticated account data includes your profile details, referrer, and the count of members who joined through your link. Successful member sign-ins also record the request IP address and device/browser details, plus approximate location when supplied by the hosting network. Authorized administrators can review member records and phone numbers. Sign-in records are deleted after 30 days.' : 'Wallet approvals update an internal ledger. Bank transfers and payouts are handled separately. Plan interest is simple, starts after a completed 24-hour period, and stops at the term. Principal is not automatically released.' : 'Sign-in and registration are currently unavailable. No account or wallet details are collected on this page.';
+    const text = native ? privacy ? 'Your account stores your name, email, phone number, birthday, address, gender, marital status, referral code and referrer relationship, password hash, wallet records, saved withdrawal account details, and any franchise details you submit. Withdrawal account holder names and account numbers are encrypted at rest; authorized administrators can view the payout details attached to withdrawal requests. Your authenticated account data includes your profile details, referrer, and the count of members who joined through your link. Successful member sign-ins also record the request IP address and device/browser details, plus approximate location when supplied by the hosting network. When enabled, Cloudflare Turnstile checks new visitor IP addresses before the splash screen; Cloudflare processes data needed for the human check, and the portal retains a keyed IP hash for 30 days after successful verification. Authorized administrators can review member records and phone numbers. Sign-in and visitor verification records are deleted after 30 days.' : 'Wallet approvals update an internal ledger. Bank transfers and payouts are handled separately. Plan interest is simple, starts after a completed 24-hour period, and stops at the term. Principal is not automatically released.' : 'Sign-in and registration are currently unavailable. No account or wallet details are collected on this page.';
     openModal(`<h2 id="dialog-title">${privacy ? 'Your privacy matters.' : 'Terms of use.'}</h2><p>${text}</p><p>The operator’s final ${privacy ? 'privacy notice, retention details, and contact information' : 'plan, deposit, withdrawal, redemption, and eligibility terms'} must be provided before account registration opens.</p>`);
     return;
   }
@@ -1766,4 +1766,6 @@ function startPresenceHeartbeat() {
   });
   sendPresenceHeartbeat();
 }
-init();
+if ((_window$PORTAL_CONFIG11 = window.PORTAL_CONFIG) !== null && _window$PORTAL_CONFIG11 !== void 0 && _window$PORTAL_CONFIG11.visitor_verification_required) window.addEventListener('portal:visitor-verified', init, {
+  once: true
+});else init();

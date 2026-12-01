@@ -1,10 +1,10 @@
 <?php
-use App\Http\Controllers\{AdminBackupController, AdminController, AuthController, FranchiseApplicationController, GoogleAuthController, KoreaRaffleController, PortalController, PromotionController, PushSubscriptionController, WithdrawalAccountController};
-use App\Http\Middleware\EnsureAdministrator;
+use App\Http\Controllers\{AdminBackupController, AdminController, AuthController, FranchiseApplicationController, GoogleAuthController, KoreaRaffleController, PortalController, PromotionController, PushSubscriptionController, VisitorVerificationController, WithdrawalAccountController};
+use App\Http\Middleware\{EnsureAdministrator, EnsureVisitorVerified};
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 
-Route::view('/', 'portal')->name('home');
+Route::get('/', [VisitorVerificationController::class, 'show'])->name('home');
 Route::get('/login', fn () => redirect('/#/login'))->name('login');
 Route::get('/register', function (\Illuminate\Http\Request $request) {
     $referralCode = trim((string) $request->query('ref'));
@@ -37,10 +37,11 @@ Route::get('/moms-touch-philippines-menu-preview', function (\Illuminate\Http\Re
 });
 Route::get('/reset-password/{token}', fn (string $token) => view('reset-password', ['token' => $token]))->middleware('guest')->name('password.reset');
 Route::post('/reset-password', [AuthController::class, 'reset'])->middleware(['guest', 'throttle:6,1'])->name('password.update');
-Route::get('/auth/google/redirect', [GoogleAuthController::class, 'redirect'])->middleware('throttle:10,1')->name('google.redirect');
+Route::get('/auth/google/redirect', [GoogleAuthController::class, 'redirect'])->middleware([EnsureVisitorVerified::class, 'throttle:10,1'])->name('google.redirect');
 Route::get('/auth/google/callback', [GoogleAuthController::class, 'callback'])->middleware('throttle:10,1')->name('google.callback');
 
-Route::prefix('portal')->group(function () {
+Route::post('/portal/visitor-verification', [VisitorVerificationController::class, 'verify'])->middleware('throttle:10,1');
+Route::prefix('portal')->middleware(EnsureVisitorVerified::class)->group(function () {
     Route::get('/state', [PortalController::class, 'state']);
     Route::get('/promotions/korea-raffle', [KoreaRaffleController::class, 'status'])->middleware('throttle:60,1');
     Route::middleware('guest')->group(function () {

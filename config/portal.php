@@ -4,6 +4,10 @@ return [
     'registration_enabled' => (bool) env('PORTAL_REGISTRATION_ENABLED', false),
     'deposit_qr_demo_mode' => (bool) env('PORTAL_DEPOSIT_QR_DEMO_MODE', false),
     'admin_member_classification_key' => env('ADMIN_MEMBER_CLASSIFICATION_KEY'),
+    'visitor_verification' => [
+        'site_key' => env('PORTAL_VISITOR_CAPTCHA_SITE_KEY'),
+        'secret_key' => env('PORTAL_VISITOR_CAPTCHA_SECRET_KEY'),
+    ],
     // Basis points are fractions of one percent: 60 bps = 0.60% per day.
     'referral_incentive_basis_points' => 500,
     'plans' => [

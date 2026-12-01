@@ -1,7 +1,7 @@
 <?php
 use App\Models\{MemberSignIn, User};
 use App\Services\{InterestAccrualService, InvestmentReminderService, KoreaRaffleService, WebPushNotificationService};
-use Illuminate\Support\Facades\{Artisan, Schedule};
+use Illuminate\Support\Facades\{Artisan, DB, Schedule};
 use Minishlink\WebPush\VAPID;
 
 Artisan::command('portal:push-keys', function () {
@@ -105,6 +105,12 @@ Artisan::command('portal:prune-sign-ins', function () {
     $this->info("Deleted {$deleted} expired member sign-in records.");
 })->purpose('Delete member sign-in metadata older than 30 days');
 Schedule::command('portal:prune-sign-ins')->daily()->withoutOverlapping();
+
+Artisan::command('portal:prune-visitor-verifications', function () {
+    $deleted = DB::table('visitor_ip_verifications')->where('expires_at', '<=', now())->delete();
+    $this->info("Deleted {$deleted} expired visitor verification records.");
+})->purpose('Delete expired first-visit CAPTCHA verification records');
+Schedule::command('portal:prune-visitor-verifications')->daily()->withoutOverlapping();
 
 Artisan::command('portal:create-admin {email?} {--name=}', function () {
     $email = strtolower(trim($this->argument('email') ?: $this->ask('Admin email address')));
