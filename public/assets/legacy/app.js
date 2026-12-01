@@ -238,13 +238,13 @@ const menu = [{
   id: 'deep-cheese',
   name: 'Deep Cheese Burger',
   cat: 'Burgers',
-  image: 'burger.webp',
+  image: '/Sesame%20crispy%20chicken%20burger.png',
   desc: 'Golden chicken, creamy cheese, crisp lettuce, and a soft sesame bun.'
 }, {
   id: 'fillet',
   name: 'Fillet Burger',
   cat: 'Burgers',
-  image: 'fillet.webp',
+  image: '/Crispy%20chicken%20fillet%20burger.png',
   desc: 'A comforting classic with tender chicken and fresh, crisp greens.'
 }, {
   id: 'wings',
@@ -1463,7 +1463,7 @@ document.addEventListener('click', async e => {
   if (action === 'menu-detail') {
     const m = menu.find(x => x.id === id);
     if (!m) return;
-    openModal(`<div class="modal-visual"><img src="/assets/${m.image}" alt="${m.name}"></div><div class="eyebrow" style="color:#b18b40;margin-bottom:12px">${m.cat}</div><h2 id="dialog-title">${m.name}</h2><p>${m.desc}</p><p class="fineprint" style="margin-bottom:20px!important">Product photography is illustrative. Please check local availability, ingredients, and allergen information before ordering.</p><button class="btn btn-dark" data-action="close">Back to the good stuff ${I('arrow')}</button>`);
+    openModal(`<div class="modal-visual menu-detail-visual"><img src="${imageUrl(m.image)}" alt="${m.name}"></div><div class="eyebrow" style="color:#b18b40;margin-bottom:12px">${m.cat}</div><h2 id="dialog-title">${m.name}</h2><p>${m.desc}</p><p class="fineprint" style="margin-bottom:20px!important">Product photography is illustrative. Please check local availability, ingredients, and allergen information before ordering.</p><button class="btn btn-dark" data-action="close">Back to the good stuff ${I('arrow')}</button>`);
     return;
   }
   if (action === 'search') {
