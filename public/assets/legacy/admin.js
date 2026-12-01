@@ -2,9 +2,15 @@
 
 const adminPageCache = new Map();
 let adminMemberNameClickTimer;
+let adminNotificationStats = null;
+let adminNotificationStatsLoading = false;
+let adminNotificationStatsRequest = 0;
 const adminTabs = [['overview', 'grid', 'Overview'], ['members', 'user', 'Members'], ['deposits', 'downLeft', 'Deposit requests'], ['withdrawals', 'upRight', 'Withdrawal requests'], ['receipts', 'eye', 'Receipt Logs'], ['audit', 'clock', 'Activity log']];
 function clearAdminCache() {
   adminPageCache.clear();
+  adminNotificationStats = null;
+  adminNotificationStatsLoading = false;
+  adminNotificationStatsRequest++;
 }
 function adminRoute() {
   const q = new URLSearchParams(location.hash.split('?')[1] || '');
@@ -46,6 +52,40 @@ function adminFinancialEnabled() {
   var _window$PORTAL_CONFIG;
   return native && ((_window$PORTAL_CONFIG = window.PORTAL_CONFIG) === null || _window$PORTAL_CONFIG === void 0 ? void 0 : _window$PORTAL_CONFIG.financial_operations_enabled) === true;
 }
+function adminNotificationBadge(count) {
+  const value = Number(count) || 0;
+  return value > 0 ? `<span class="admin-nav-count" aria-label="${value} pending">${value}</span>` : '';
+}
+function refreshAdminNotificationStats(force = false) {
+  var _overview$data;
+  if (!native || !isPortalAdmin() || adminNotificationStatsLoading || !force && adminNotificationStats) return;
+  const overview = adminPageCache.get('overview');
+  if (overview !== null && overview !== void 0 && (_overview$data = overview.data) !== null && _overview$data !== void 0 && _overview$data.stats) {
+    adminNotificationStats = overview.data.stats;
+    return;
+  }
+  if (overview !== null && overview !== void 0 && overview.loading) return;
+  adminNotificationStatsLoading = true;
+  const actor = state.user.id,
+    request = ++adminNotificationStatsRequest;
+  queueMicrotask(async () => {
+    let changed = false;
+    try {
+      const data = await api('admin/overview');
+      if (request !== adminNotificationStatsRequest || !isPortalAdmin() || state.user.id !== actor) return;
+      const stats = data.stats;
+      changed = !adminNotificationStats || adminNotificationStats.pending_deposits !== stats.pending_deposits || adminNotificationStats.pending_withdrawals !== stats.pending_withdrawals;
+      adminNotificationStats = stats;
+    } catch (error) {
+      if (request === adminNotificationStatsRequest && isPortalAdmin() && state.user.id === actor) console.error('Admin request notification counts could not be loaded.', error);
+    } finally {
+      if (request === adminNotificationStatsRequest) {
+        adminNotificationStatsLoading = false;
+        if (changed && route() === 'admin' && isPortalAdmin() && state.user.id === actor) render();
+      }
+    }
+  });
+}
 function adminData() {
   const r = adminRoute();
   if (!native) return {
@@ -64,6 +104,7 @@ function adminData() {
         adminPageCache.set(key, {
           data
         });
+        if (key === 'overview') adminNotificationStats = data.stats;
       } catch (err) {
         if (!isPortalAdmin() || state.user.id !== actor) return;
         adminPageCache.set(key, {
@@ -78,7 +119,11 @@ function adminData() {
 function adminShell(content) {
   var _adminTabs$find;
   const r = adminRoute();
-  return `<div class="admin-workspace"><aside class="sidebar admin-sidebar"><a class="brand-link" href="${adminLink('overview')}">${brand()}</a><p class="brand-sub">ADMIN WORKSPACE</p><p class="nav-label">MEMBERS & OPERATIONS</p><nav class="side-nav" aria-label="Administration">${adminTabs.map(([id, icon, label]) => `<a href="${adminLink(id)}" class="${r.tab === id ? 'active' : ''}" ${r.tab === id ? 'aria-current="page"' : ''}>${I(icon)}<span>${label}</span></a>`).join('')}<a href="/portal/admin/backup" data-action="admin-backup" aria-label="Download full backup">${I('download')}<span>Backup</span></a></nav><div class="admin-sidebar-note">${I('shield')}<strong>Administrator access</strong><p>Member records, reviews, and wallet actions in one place.</p><button class="btn-link" data-action="logout">${I('logout')}Sign out</button></div></aside><div class="main-wrap"><header class="topbar"><a class="admin-mobile-brand" href="${adminLink('overview')}">${brand()}</a><div class="breadcrumb"><span>Administration</span>${I('chevron')}<span>${esc(((_adminTabs$find = adminTabs.find(t => t[0] === r.tab)) === null || _adminTabs$find === void 0 ? void 0 : _adminTabs$find[2]) || 'Requests')}</span></div><div class="top-actions"><span class="admin-role">${I('shield')} ADMIN</span><span class="admin-identity">${esc(state.user.name)}</span><button class="icon-btn" data-action="logout" aria-label="Sign out">${I('logout')}</button></div></header><main class="content admin-content">${content}<footer class="footer"><span>Mom’s Touch · Administration</span><span>Every wallet change is recorded.</span></footer></main></div><nav class="admin-mobile-nav" aria-label="Admin mobile navigation">${[['overview', 'grid', 'Home'], ['members', 'user', 'Members'], ['requests', 'wallet', 'Requests'], ['receipts', 'eye', 'Receipts'], ['audit', 'clock', 'Activity']].map(([id, icon, label]) => `<a href="${adminLink(id)}" class="${r.tab === id || id === 'requests' && ['deposits', 'withdrawals'].includes(r.tab) ? 'active' : ''}">${I(icon)}<span>${label}</span></a>`).join('')}</nav></div>`;
+  refreshAdminNotificationStats();
+  const counts = adminNotificationStats;
+  const deposits = counts === null || counts === void 0 ? void 0 : counts.pending_deposits,
+    withdrawals = counts === null || counts === void 0 ? void 0 : counts.pending_withdrawals;
+  return `<div class="admin-workspace"><aside class="sidebar admin-sidebar"><a class="brand-link" href="${adminLink('overview')}">${brand()}</a><p class="brand-sub">ADMIN WORKSPACE</p><p class="nav-label">MEMBERS & OPERATIONS</p><nav class="side-nav" aria-label="Administration">${adminTabs.map(([id, icon, label]) => `<a href="${adminLink(id)}" class="${r.tab === id ? 'active' : ''}" ${r.tab === id ? 'aria-current="page"' : ''}>${I(icon)}<span>${label}</span>${id === 'deposits' ? adminNotificationBadge(deposits) : id === 'withdrawals' ? adminNotificationBadge(withdrawals) : ''}</a>`).join('')}<a href="/portal/admin/backup" data-action="admin-backup" aria-label="Download full backup">${I('download')}<span>Backup</span></a></nav><div class="admin-sidebar-note">${I('shield')}<strong>Administrator access</strong><p>Member records, reviews, and wallet actions in one place.</p><button class="btn-link" data-action="logout">${I('logout')}Sign out</button></div></aside><div class="main-wrap"><header class="topbar"><a class="admin-mobile-brand" href="${adminLink('overview')}">${brand()}</a><div class="breadcrumb"><span>Administration</span>${I('chevron')}<span>${esc(((_adminTabs$find = adminTabs.find(t => t[0] === r.tab)) === null || _adminTabs$find === void 0 ? void 0 : _adminTabs$find[2]) || 'Requests')}</span></div><div class="top-actions"><span class="admin-role">${I('shield')} ADMIN</span><span class="admin-identity">${esc(state.user.name)}</span><button class="icon-btn" data-action="logout" aria-label="Sign out">${I('logout')}</button></div></header><main class="content admin-content">${content}<footer class="footer"><span>Mom’s Touch · Administration</span><span>Every wallet change is recorded.</span></footer></main></div><nav class="admin-mobile-nav" aria-label="Admin mobile navigation">${[['overview', 'grid', 'Home'], ['members', 'user', 'Members'], ['requests', 'wallet', 'Requests'], ['receipts', 'eye', 'Receipts'], ['audit', 'clock', 'Activity']].map(([id, icon, label]) => `<a href="${adminLink(id)}" class="${r.tab === id || id === 'requests' && ['deposits', 'withdrawals'].includes(r.tab) ? 'active' : ''}">${I(icon)}<span>${label}</span>${id === 'requests' ? adminNotificationBadge((Number(deposits) || 0) + (Number(withdrawals) || 0)) : ''}</a>`).join('')}</nav></div>`;
 }
 function adminHeading(title, desc, actions = '') {
   return heading('MOM’S TOUCH · ADMINISTRATION', title, desc, actions);
@@ -695,7 +740,9 @@ let adminPresenceRefreshInFlight = false;
 window.setInterval(async () => {
   var _adminPageCache$get;
   const r = adminRoute();
-  if (document.hidden || route() !== 'admin' || r.tab !== 'members' || r.user || !isPortalAdmin() || currentModal || isLoading || adminPresenceRefreshInFlight) return;
+  if (document.hidden || route() !== 'admin' || !isPortalAdmin() || currentModal || isLoading) return;
+  refreshAdminNotificationStats(true);
+  if (r.tab !== 'members' || r.user || adminPresenceRefreshInFlight) return;
   const key = adminResource(r);
   if (!((_adminPageCache$get = adminPageCache.get(key)) !== null && _adminPageCache$get !== void 0 && _adminPageCache$get.data)) return;
   const actor = state.user.id;

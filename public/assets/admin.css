@@ -310,3 +310,34 @@
   .modal #admin-money-form :is(input,select,textarea),
   .modal #admin-review-form :is(select,textarea){transition:none}
 }
+.admin-sidebar .admin-nav-count{
+  display:inline-flex;
+  flex:0 0 auto;
+  align-items:center;
+  justify-content:center;
+  min-width:20px;
+  height:20px;
+  margin-left:auto;
+  padding:0 5px;
+  border-radius:999px;
+  background:#c94c35;
+  color:#fff;
+  font-size:10px;
+  font-weight:700;
+  line-height:1;
+}
+.admin-mobile-nav a{position:relative}
+.admin-mobile-nav .admin-nav-count{
+  position:absolute;
+  top:2px;
+  left:calc(50% + 4px);
+  min-width:17px;
+  height:17px;
+  padding:0 4px;
+  border-radius:999px;
+  background:#c94c35;
+  color:#fff;
+  font-size:9px;
+  font-weight:700;
+  line-height:1;
+}
