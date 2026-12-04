@@ -13,7 +13,7 @@ Business address: 1719 High Street South Corporate Plaza Tower 1, Bonifacio Glob
 | When you use the website | Information we use | Purpose |
 |---|---|---|
 | Visit or sign in | Technical details such as your IP address, browser type, sign-in time, and session identifier | Deliver pages, maintain your session, diagnose errors, and detect unauthorized access |
-| Register or recover an account | Your name, contact details, login credentials, and verification information | Create your account, verify requests, restore access, and send service notices |
+| Register or recover an account | Your name, contact details, login credentials, verification information, and the terms version and time you accepted | Create your account, verify requests, restore access, and send service notices |
 | Choose a membership plan | Member ID, selected plan, amount, effective dates, balance, and transaction entries | Record your selection and display your account history |
 | Request a deposit or withdrawal | Amount, payment reference, supporting receipt, and receiving bank and account details where needed | Verify the request, process an approved transaction, and resolve payment discrepancies |
 | Use a referral or claim a reward | Referral code, associated member IDs, eligibility information, and credit record | Attribute the referral, check eligibility, and record the outcome |
@@ -28,6 +28,8 @@ We use your contact details to send password resets, account notices, and update
 ## 3. Who can access your information
 
 Staff may access information needed for their assigned work. For example, a staff member checking a deposit may review its payment reference and receipt. Banks and payment providers may receive the information needed to verify or complete a payment. Hosting, communications, and technical support providers may process information on our behalf. We may also disclose specific records to authorities when required by law.
+
+Administrator accounts use authenticator-app verification. The secret is encrypted, and recovery codes are stored as one-way hashes; staff cannot retrieve saved recovery codes.
 
 ## 4. Cookies and session limits
 
@@ -49,7 +51,7 @@ You can clear cookies in your browser. Blocking essential cookies may prevent si
 | Member profile and contact details | While the account is open, then up to 90 days after closure to complete outstanding account requests |
 | Plan agreements and records needed to administer them | For the life of the agreement and until outstanding obligations are settled. Records subject to accounting, legal, or claims requirements follow the applicable period below |
 | Accounting books and supporting records, including deposit, withdrawal, or reward records that support a bookkeeping entry | 5 years from the day after the filing deadline for the tax return covering the year of the last book entry. If the return is filed late, the 5 years run from the actual filing date |
-| Extra payment screenshots or duplicate receipts | Up to 90 days after reconciliation or resolution of a discrepancy, once the required accounting record is preserved |
+| Deposit receipt uploads | 90 days after the request is approved or rejected, then the uploaded file is deleted. The request and ledger records remain. |
 | Referral and reward administration records | Up to 12 months after the claim is resolved. Records supporting an accounting entry follow the accounting period above |
 | General inquiries, franchise inquiries, and unsuccessful job applications | Up to 6 months after the inquiry closes or the hiring decision is made |
 | Routine sign-in and security logs | Up to 90 days from the event. Relevant entries may be retained to investigate a specific incident |

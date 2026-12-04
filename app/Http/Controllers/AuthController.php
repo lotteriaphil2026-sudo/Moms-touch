@@ -26,17 +26,31 @@ class AuthController extends Controller
             return $this->loginThrottleResponse($ipKey);
         }
 
-        if (!Auth::attempt($credentials, $request->boolean('remember'))) {
+        if (!Auth::attempt($credentials)) {
             RateLimiter::hit($accountKey, 60);
+            if (RateLimiter::attempts($accountKey) >= 5) {
+                RateLimiter::clear($accountKey);
+                for ($attempt = 0; $attempt < 5; $attempt++) {
+                    RateLimiter::hit($accountKey, 60);
+                }
+            }
             RateLimiter::hit($ipKey, 60);
             throw ValidationException::withMessages(['email' => 'The email or password is incorrect. Please try again.']);
         }
         RateLimiter::clear($accountKey);
         $user = $request->user();
+        $request->session()->regenerate();
+        $request->session()->put('authenticated_at', now()->timestamp);
+        if ($user instanceof User && $user->is_admin) {
+            return response()->json([
+                'admin_mfa_required' => true,
+                'admin_mfa_setup_required' => ! $user->two_factor_confirmed_at,
+                'csrf' => csrf_token(),
+            ]);
+        }
         if ($user instanceof User && !$user->is_admin) {
             app(MemberSignInRecorder::class)->record($request, $user);
         }
-        $request->session()->regenerate();
         if ($user instanceof User && ! $user->is_admin) {
             app(InvestmentReminderService::class)->sendIfEligible($user);
         }
@@ -87,6 +101,7 @@ class AuthController extends Controller
             'gender' => ['required', Rule::in(['Male', 'Female', 'Other', 'Prefer not to say'])],
             'marital_status' => ['required', Rule::in(['Single', 'Married', 'Widowed', 'Separated'])],
             'password' => ['required', 'confirmed', 'max:128', Rules\Password::min(8)],
+            'terms_accepted' => ['accepted'],
         ]);
         $referrer = isset($input['referral_code'])
             ? User::where('referral_code', $input['referral_code'])->firstOrFail()
@@ -101,6 +116,8 @@ class AuthController extends Controller
                 'gender' => $input['gender'],
                 'marital_status' => $input['marital_status'],
                 'password' => Hash::make($input['password']),
+                'terms_accepted_at' => now(),
+                'terms_version' => config('portal.terms_version'),
             ]);
             if ($referrer) {
                 $user->referrer()->associate($referrer);
@@ -111,6 +128,7 @@ class AuthController extends Controller
         });
         Auth::login($user);
         $request->session()->regenerate();
+        $request->session()->put('authenticated_at', now()->timestamp);
         app(MemberSignInRecorder::class)->record($request, $user);
         app(WebPushNotificationService::class)->notifyAdmins(
             'A new member has created an account. Open the member directory to view the account.',

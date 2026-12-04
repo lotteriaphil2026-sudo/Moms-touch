@@ -117,13 +117,13 @@ class AdminWorkflowTest extends TestCase
   $this->postJson('/portal/admin/users/'.$admin->id.'/label',['label'=>'Admin'])->assertUnprocessable();
  }
  public function test_registration_and_profile_updates_cannot_elevate_roles(): void {
-  $this->postJson('/portal/register',['name'=>'Member','email'=>'member@example.test','phone'=>'+639171234567','date_of_birth'=>'1990-01-01','address'=>'123 Example Street, Makati City','gender'=>'Other','marital_status'=>'Single','password'=>'Example-password12!','password_confirmation'=>'Example-password12!','is_admin'=>true,'role'=>'admin'])->assertOk()->assertJsonPath('user.is_admin',false);
+  $this->postJson('/portal/register',['name'=>'Member','email'=>'member@example.test','phone'=>'+639171234567','date_of_birth'=>'1990-01-01','address'=>'123 Example Street, Makati City','gender'=>'Other','marital_status'=>'Single','password'=>'Example-password12!','password_confirmation'=>'Example-password12!','terms_accepted'=>true,'is_admin'=>true,'role'=>'admin'])->assertOk()->assertJsonPath('user.is_admin',false);
   $this->patchJson('/portal/profile',['name'=>'Still a member','is_admin'=>true])->assertOk()->assertJsonPath('user.is_admin',false);$this->getJson('/portal/admin/users')->assertForbidden();
  }
  public function test_admin_sign_in_returns_the_server_assigned_role(): void {
   $admin=$this->member(true);
-  $this->postJson('/portal/login',['email'=>$admin->email,'password'=>'password','is_admin'=>false])->assertOk()->assertJsonPath('user.is_admin',true)->assertJsonMissingPath('user.password');
-  $this->getJson('/portal/admin/overview')->assertOk();
+  $this->postJson('/portal/login',['email'=>$admin->email,'password'=>'password','is_admin'=>false])->assertOk()->assertJsonPath('admin_mfa_required',true)->assertJsonPath('admin_mfa_setup_required',true)->assertJsonMissingPath('user.password');
+  $this->getJson('/portal/admin/overview')->assertForbidden();
  }
  public function test_members_see_only_their_own_wallet_requests_and_cannot_choose_another_owner(): void {
   $first=$this->member();$second=$this->member();$this->walletRequest($first,'deposit','5000');$this->actingAs($second);
@@ -343,7 +343,7 @@ class AdminWorkflowTest extends TestCase
   $this->getJson('/portal/admin/users/'.$member->id)->assertOk()->assertJsonPath('user.is_dummy',true)->assertJsonPath('user.date_of_birth','1995-03-08')->assertJsonPath('user.marital_status','Married')->assertJsonStructure(['sign_in_history']);
   $this->actingAs($member)->getJson('/portal/state')->assertOk()->assertJsonMissingPath('user.is_dummy')->assertJsonPath('user.referral_code',$member->referral_code);
   $this->postJson('/portal/logout')->assertOk();
-  $this->postJson('/portal/register',['name'=>'Referred Member','email'=>'referred@example.test','phone'=>'+639171234567','date_of_birth'=>'1990-01-01','address'=>'123 Example Street, Makati City','gender'=>'Other','marital_status'=>'Single','password'=>'Example-password12!','password_confirmation'=>'Example-password12!','referral_code'=>$member->referral_code])
+  $this->postJson('/portal/register',['name'=>'Referred Member','email'=>'referred@example.test','phone'=>'+639171234567','date_of_birth'=>'1990-01-01','address'=>'123 Example Street, Makati City','gender'=>'Other','marital_status'=>'Single','password'=>'Example-password12!','password_confirmation'=>'Example-password12!','terms_accepted'=>true,'referral_code'=>$member->referral_code])
    ->assertOk()->assertJsonPath('user.referrer.id',$member->id);
   $this->assertDatabaseHas('users',['id'=>$member->id,'is_dummy'=>true]);
   $this->assertDatabaseHas('admin_actions',['actor_id'=>$admin->id,'user_id'=>$member->id,'action'=>'member_classified','note'=>'Classified member as dummy.']);

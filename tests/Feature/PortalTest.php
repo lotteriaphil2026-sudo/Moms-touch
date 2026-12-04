@@ -3,7 +3,7 @@ namespace Tests\Feature;
 use App\Models\{InvestmentAllocation, MemberCertificate, User, Wallet, WalletRequest, WalletTransaction, WithdrawalAccount};
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\{Hash, Notification, Storage};
+use Illuminate\Support\Facades\{Hash, Notification, RateLimiter, Storage};
 use Illuminate\Support\Str;
 use Tests\TestCase;
 class PortalTest extends TestCase
@@ -159,6 +159,7 @@ class PortalTest extends TestCase
             'marital_status' => 'Single',
             'password' => 'A-strong-password!9',
             'password_confirmation' => 'A-strong-password!9',
+            'terms_accepted' => true,
         ])
             ->assertOk()
             ->assertJsonPath('user.email', 'jamie@example.test')
@@ -180,7 +181,27 @@ class PortalTest extends TestCase
             'address' => '123 Example Street, Makati City',
             'gender' => 'Female',
             'marital_status' => 'Single',
+            'terms_version' => config('portal.terms_version'),
         ]);
+        $this->assertNotNull(User::firstOrFail()->terms_accepted_at);
+    }
+
+    public function test_registration_requires_explicit_terms_acceptance(): void
+    {
+        config(['portal.registration_enabled' => true]);
+        $this->postJson('/portal/register', [
+            'name' => 'Jamie Lee',
+            'email' => 'jamie@example.test',
+            'phone' => '+639171234567',
+            'date_of_birth' => '1995-03-08',
+            'address' => '123 Example Street, Makati City',
+            'gender' => 'Female',
+            'marital_status' => 'Single',
+            'password' => 'A-strong-password!9',
+            'password_confirmation' => 'A-strong-password!9',
+        ])->assertUnprocessable()->assertJsonValidationErrors('terms_accepted');
+
+        $this->assertDatabaseCount('users', 0);
     }
 
     public function test_registration_requires_a_valid_phone_number(): void
@@ -196,6 +217,7 @@ class PortalTest extends TestCase
                 'marital_status' => 'Single',
                 'password' => 'A-strong-password!9',
                 'password_confirmation' => 'A-strong-password!9',
+                'terms_accepted' => true,
             ])->assertUnprocessable()->assertJsonValidationErrors('phone');
         }
 
@@ -210,6 +232,7 @@ class PortalTest extends TestCase
             'phone' => '+639171234567',
             'password' => 'A-strong-password!9',
             'password_confirmation' => 'A-strong-password!9',
+            'terms_accepted' => true,
         ];
 
         $this->postJson('/portal/register', $payload)
@@ -232,9 +255,99 @@ class PortalTest extends TestCase
     {
         $member = $this->member();
         $this->postJson('/portal/login', ['email' => $member->email, 'password' => 'incorrect'])->assertUnprocessable();
-        $this->postJson('/portal/login', ['email' => $member->email, 'password' => 'password'])->assertOk()->assertJsonPath('user.id', $member->id);
+        $rememberToken = $member->getRememberToken();
+        $this->postJson('/portal/login', ['email' => $member->email, 'password' => 'password', 'remember' => true])->assertOk()->assertJsonPath('user.id', $member->id);
+        $this->assertSame($rememberToken, $member->fresh()->getRememberToken());
         $this->postJson('/portal/logout')->assertOk()->assertJsonStructure(['csrf']);
         $this->assertGuest();
+    }
+
+    public function test_account_cooldown_starts_when_the_fifth_password_attempt_fails(): void
+    {
+        $email = 'cooldown@example.test';
+        RateLimiter::clear('portal-login-account:'.sha1($email));
+        RateLimiter::clear('portal-login-ip:'.sha1('127.0.0.1'));
+
+        for ($attempt = 0; $attempt < 5; $attempt++) {
+            $this->postJson('/portal/login', ['email' => $email, 'password' => 'incorrect'])->assertUnprocessable();
+        }
+
+        $this->postJson('/portal/login', ['email' => $email, 'password' => 'incorrect'])
+            ->assertStatus(429)
+            ->assertHeader('Retry-After', '60');
+
+        $this->travel(59)->seconds();
+        $this->postJson('/portal/login', ['email' => $email, 'password' => 'incorrect'])
+            ->assertStatus(429)
+            ->assertHeader('Retry-After', '1');
+
+        $this->travel(2)->seconds();
+        $this->postJson('/portal/login', ['email' => $email, 'password' => 'incorrect'])->assertUnprocessable();
+    }
+
+    public function test_authenticated_sessions_expire_after_the_absolute_twelve_hour_limit(): void
+    {
+        $member = $this->member();
+        $this->actingAs($member)
+            ->withSession(['authenticated_at' => now()->subHours(12)->timestamp])
+            ->getJson('/portal/state')
+            ->assertUnauthorized();
+
+        $this->assertGuest();
+    }
+
+    public function test_member_activity_and_csv_exports_are_paginated_and_scoped(): void
+    {
+        $member = $this->member();
+        $otherMember = $this->member();
+
+        for ($index = 0; $index < 21; $index++) {
+            app(\App\Services\WalletService::class)->transact(
+                $member,
+                'deposit',
+                '100',
+                null,
+                (string) Str::uuid()
+            );
+            app(\App\Services\WalletRequestService::class)->submit(
+                $member,
+                'deposit',
+                '5000',
+                (string) Str::uuid()
+            );
+        }
+        app(\App\Services\WalletService::class)->transact(
+            $otherMember,
+            'deposit',
+            '100',
+            null,
+            (string) Str::uuid()
+        );
+
+        $this->actingAs($member)->getJson('/portal/state')
+            ->assertOk()
+            ->assertJsonCount(20, 'transactions')
+            ->assertJsonCount(20, 'wallet_requests')
+            ->assertJsonPath('activity_pagination.transactions.total', 21)
+            ->assertJsonPath('activity_pagination.wallet_requests.total', 21);
+        $this->getJson('/portal/activity/transactions?page=2')
+            ->assertOk()
+            ->assertJsonCount(1, 'items')
+            ->assertJsonPath('pagination.current_page', 2);
+        $this->getJson('/portal/activity/wallet-requests?page=2')
+            ->assertOk()
+            ->assertJsonCount(1, 'items')
+            ->assertJsonPath('pagination.current_page', 2);
+        $this->get('/portal/activity/transactions/export')
+            ->assertOk()
+            ->assertHeader('content-type', 'text/csv; charset=UTF-8');
+
+        $this->actingAs($otherMember)->getJson('/portal/activity/transactions?page=2')
+            ->assertOk()
+            ->assertJsonCount(0, 'items')
+            ->assertJsonPath('pagination.total', 1);
+        $this->postJson('/portal/logout')->assertOk();
+        $this->get('/portal/activity/transactions/export')->assertUnauthorized();
     }
     public function test_wallet_mutations_require_authentication(): void
     {

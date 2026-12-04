@@ -37,10 +37,14 @@ function memberWalletRequests() {
     title: 'Withdrawal requests',
     empty: 'Your withdrawal requests will appear here after you submit a withdrawal.'
   }];
-  return `<div class="member-request-groups">${groups.map(group => {
+  return `<div class="member-request-groups"><div class="panel-head"><h2>Wallet requests</h2><button class="btn-link" data-action="export-activity" data-kind="wallet-requests">Export requests CSV</button></div>${groups.map(group => {
+    var _state$activity_pagin;
     const requests = rows.filter(request => request.type === group.type);
-    const pendingCount = requests.filter(request => request.status === 'pending').length;
-    return `<details class="panel member-requests member-request-group"><summary class="panel-head member-request-summary"><div class="member-request-summary-copy"><h2>${group.title}</h2><p class="panel-sub">Track administrator reviews and request notes. ${pendingCount} pending.</p></div><span class="neutral-tag">${requests.length} ${requests.length === 1 ? 'REQUEST' : 'REQUESTS'}</span><span class="member-request-chevron" aria-hidden="true"></span></summary>${requests.length ? `<div class="request-cards">${requests.map(r => {
+    const counts = ((_state$activity_pagin = state.activity_pagination) === null || _state$activity_pagin === void 0 || (_state$activity_pagin = _state$activity_pagin.wallet_requests) === null || _state$activity_pagin === void 0 || (_state$activity_pagin = _state$activity_pagin.counts) === null || _state$activity_pagin === void 0 ? void 0 : _state$activity_pagin[group.type]) || {
+      total: requests.length,
+      pending: requests.filter(request => request.status === 'pending').length
+    };
+    return `<details class="panel member-requests member-request-group"><summary class="panel-head member-request-summary"><div class="member-request-summary-copy"><h2>${group.title}</h2><p class="panel-sub">Track administrator reviews and request notes. ${counts.pending} pending.</p></div><span class="neutral-tag">${counts.total} ${counts.total === 1 ? 'REQUEST' : 'REQUESTS'}</span><span class="member-request-chevron" aria-hidden="true"></span></summary>${requests.length ? `<div class="request-cards">${requests.map(r => {
       var _window$PORTAL_BANK_L;
       return `<article class="member-request"><div><strong>${group.type === 'deposit' ? 'Deposit' : 'Withdrawal'} · ${cash(r.amount)}</strong><small>${esc(r.reference)} · ${portalDate(r.created_at)}${r.payment_method ? ` · ${esc(((_window$PORTAL_BANK_L = window.PORTAL_BANK_LABELS) === null || _window$PORTAL_BANK_L === void 0 ? void 0 : _window$PORTAL_BANK_L[r.payment_method]) || r.payment_method)}` : ''}</small>${r.test_only ? '<p class="demo-notice">TEST ONLY — this request cannot be approved or credited.</p>' : ''}${r.review_note ? `<p>Review note: ${esc(r.review_note)}</p>` : ''}${r.type === 'withdraw' && r.status === 'pending' ? '<p>This amount is reserved while the admin reviews your request.</p>' : ''}</div>${statusBadge(r.status)}</article>`;
     }).join('')}</div>` : `<p class="workflow-empty">${group.empty}</p>`}</details>`;

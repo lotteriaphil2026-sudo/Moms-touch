@@ -5,6 +5,7 @@ use App\Services\{HomeScreenBonusService, InterestAccrualService, PortalMoney, W
 use Illuminate\Http\{JsonResponse, Request};
 use Illuminate\Support\Facades\{DB, URL};
 use Illuminate\Validation\Rule;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 class PortalController extends Controller
 {
     public function state(Request $request): JsonResponse
@@ -13,6 +14,15 @@ class PortalController extends Controller
         if (!$user) {
             return response()->json(['csrf' => csrf_token(), 'user' => null, 'wallet' => ['balance' => 0, 'held' => 0, 'invested' => 0, 'earnings' => 0, 'referral_earnings' => 0, 'daily_earnings' => 0, 'unread_notifications' => 0], 'investments' => [], 'transactions' => [], 'wallet_requests' => [], 'withdrawal_accounts' => [], 'franchise_applications' => [], 'certificates' => []]);
         }
+        if ($user->is_admin && (int) $request->session()->get('admin_mfa_verified_for') !== $user->id) {
+            return response()->json([
+                'csrf' => csrf_token(),
+                'user' => null,
+                'admin_mfa_required' => true,
+                'admin_mfa_setup_required' => ! $user->two_factor_confirmed_at,
+            ]);
+        }
+
         return response()->json($this->payloadForUser($user));
     }
     public function presence(Request $request): JsonResponse
@@ -54,6 +64,10 @@ class PortalController extends Controller
         app(InterestAccrualService::class)->accrue($user);
         $dailyEarnings = InvestmentAllocation::where('user_id', $user->id)->where('status', 'active')->get()->sum(fn ($i) => $i->dailyInterestCents());
         $wallet = Wallet::where('user_id', $user->id)->firstOrFail();
+        $requestPage = WalletRequest::where('user_id', $user->id)->latest('id')->paginate(20, ['*'], 'requests_page', 1);
+        $transactionPage = WalletTransaction::where('user_id', $user->id)->latest('id')->paginate(20, ['*'], 'transactions_page', 1);
+        $requestPagination = $this->paginationData($requestPage);
+        $requestPagination['counts'] = $this->walletRequestCounts($user->id);
         $referrer = $user->referrer;
         $referrerData = $referrer
             ? ['type' => 'member', 'id' => $referrer->id, 'name' => $referrer->name]
@@ -83,7 +97,11 @@ class PortalController extends Controller
                 'unread_notifications' => WalletTransaction::where('user_id', $user->id)->whereNull('read_at')->count()
                     + WalletRequest::where('user_id', $user->id)->whereNull('read_at')->count(),
             ],
-            'wallet_requests' => WalletRequest::where('user_id', $user->id)->latest('id')->get()->map(fn ($r) => $r->publicData()),
+            'wallet_requests' => $requestPage->getCollection()->map(fn ($r) => $r->publicData())->values(),
+            'activity_pagination' => [
+                'wallet_requests' => $requestPagination,
+                'transactions' => $this->paginationData($transactionPage),
+            ],
             'withdrawal_accounts' => WithdrawalAccount::where('user_id', $user->id)->latest('id')->get()->map(fn ($account) => $account->publicData()),
             'certificates' => MemberCertificate::where('user_id', $user->id)->latest('sent_at')->get()->map(fn (MemberCertificate $certificate) => [
                 'certificate_number' => $certificate->certificate_number,
@@ -107,12 +125,162 @@ class PortalController extends Controller
                 'site_status' => $a->site_status, 'budget_cents' => $a->budget_cents, 'target_opening' => $a->target_opening,
                 'experience' => $a->experience, 'status' => $a->status, 'created_at' => $a->created_at->toIso8601String(),
             ]),
-            'transactions' => WalletTransaction::where('user_id', $user->id)->latest('id')->get()->map(fn ($t) => [
+            'transactions' => $transactionPage->getCollection()->map(fn ($t) => [
                 'id' => $t->reference, 'type' => $t->type, 'description' => $t->description,
                 'amount' => $t->amount_cents, 'status' => $t->status, 'balance_after' => $t->balance_after_cents,
                 'read_at' => $t->read_at?->toIso8601String(), 'created_at' => $t->created_at->toIso8601String(),
-            ]),
+            ])->values(),
         ];
+    }
+
+    public function activity(Request $request, string $kind): JsonResponse
+    {
+        $input = $request->validate([
+            'page' => ['nullable', 'integer', 'min:1'],
+            'filter' => ['nullable', Rule::in([
+                'all', 'deposit', 'interest', 'invest', 'withdraw',
+                'plan_grant', 'referral_bonus', 'promotion_bonus',
+            ])],
+        ]);
+        $pageNumber = (int) ($input['page'] ?? 1);
+
+        if ($kind === 'transactions') {
+            $query = WalletTransaction::where('user_id', $request->user()->id);
+            $filter = $input['filter'] ?? 'all';
+            if ($filter !== 'all') {
+                $query->where('type', $filter);
+            }
+            $page = $query->latest('id')->paginate(20, ['*'], 'page', $pageNumber);
+            $items = $page->getCollection()->map(fn ($transaction) => [
+                'id' => $transaction->reference,
+                'type' => $transaction->type,
+                'description' => $transaction->description,
+                'amount' => $transaction->amount_cents,
+                'status' => $transaction->status,
+                'balance_after' => $transaction->balance_after_cents,
+                'read_at' => $transaction->read_at?->toIso8601String(),
+                'created_at' => $transaction->created_at->toIso8601String(),
+            ])->values();
+        } elseif ($kind === 'wallet-requests') {
+            $page = WalletRequest::where('user_id', $request->user()->id)
+                ->latest('id')
+                ->paginate(20, ['*'], 'page', $pageNumber);
+            $items = $page->getCollection()->map(fn ($walletRequest) => $walletRequest->publicData())->values();
+        } else {
+            abort(404);
+        }
+
+        $pagination = $this->paginationData($page);
+        if ($kind === 'wallet-requests') {
+            $pagination['counts'] = $this->walletRequestCounts($request->user()->id);
+        }
+
+        return response()->json([
+            'items' => $items,
+            'pagination' => $pagination,
+        ]);
+    }
+
+    public function exportActivity(Request $request, string $kind): StreamedResponse
+    {
+        $input = $request->validate([
+            'filter' => ['nullable', Rule::in([
+                'all', 'deposit', 'interest', 'invest', 'withdraw',
+                'plan_grant', 'referral_bonus', 'promotion_bonus',
+            ])],
+        ]);
+        $userId = $request->user()->id;
+        $filter = $input['filter'] ?? 'all';
+
+        if ($kind === 'transactions') {
+            $query = WalletTransaction::where('user_id', $userId);
+            if ($filter !== 'all') {
+                $query->where('type', $filter);
+            }
+            $headers = ['Reference', 'Type', 'Description', 'Amount (PHP)', 'Status', 'Balance after (PHP)', 'Created at'];
+            $filename = 'moms-touch-transactions.csv';
+        } elseif ($kind === 'wallet-requests') {
+            $query = WalletRequest::where('user_id', $userId);
+            $headers = ['Reference', 'Type', 'Amount (PHP)', 'Status', 'Payment method', 'Member note', 'Review note', 'Reviewed at', 'Created at'];
+            $filename = 'moms-touch-wallet-requests.csv';
+        } else {
+            abort(404);
+        }
+
+        return response()->streamDownload(function () use ($query, $kind, $headers): void {
+            $output = fopen('php://output', 'wb');
+            if ($output === false) {
+                throw new \RuntimeException('Unable to open the activity export stream.');
+            }
+            fwrite($output, "\xEF\xBB\xBF");
+            fputcsv($output, $headers);
+
+            $query->chunkById(500, function ($records) use ($output, $kind): void {
+                foreach ($records as $record) {
+                    $row = $kind === 'transactions'
+                        ? [
+                            $record->reference,
+                            $record->type,
+                            $record->description,
+                            number_format($record->amount_cents / 100, 2, '.', ''),
+                            $record->status,
+                            number_format($record->balance_after_cents / 100, 2, '.', ''),
+                            $record->created_at?->toIso8601String(),
+                        ]
+                        : [
+                            $record->reference,
+                            $record->type,
+                            number_format($record->amount_cents / 100, 2, '.', ''),
+                            $record->status,
+                            $record->payment_method,
+                            $record->member_note,
+                            $record->review_note,
+                            $record->reviewed_at?->toIso8601String(),
+                            $record->created_at?->toIso8601String(),
+                        ];
+                    $row = array_map(
+                        static fn ($value) => is_string($value) ? self::spreadsheetSafeCsvValue($value) : $value,
+                        $row
+                    );
+                    fputcsv($output, $row);
+                }
+            });
+
+            fclose($output);
+        }, $filename, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Cache-Control' => 'private, no-store, max-age=0',
+        ]);
+    }
+
+    private function paginationData(\Illuminate\Contracts\Pagination\LengthAwarePaginator $page): array
+    {
+        return [
+            'current_page' => $page->currentPage(),
+            'last_page' => $page->lastPage(),
+            'per_page' => $page->perPage(),
+            'total' => $page->total(),
+        ];
+    }
+
+    private function walletRequestCounts(int $userId): array
+    {
+        return WalletRequest::query()
+            ->where('user_id', $userId)
+            ->selectRaw('type, status, COUNT(*) AS total')
+            ->groupBy('type', 'status')
+            ->get()
+            ->groupBy('type')
+            ->map(fn ($statuses) => [
+                'total' => (int) $statuses->sum('total'),
+                'pending' => (int) ($statuses->firstWhere('status', 'pending')?->total ?? 0),
+            ])
+            ->all();
+    }
+
+    private static function spreadsheetSafeCsvValue(string $value): string
+    {
+        return preg_match('/\A[\t\r\n ]*[=+\-@]/u', $value) === 1 ? "'".$value : $value;
     }
 
     public function markNotificationsRead(Request $request): JsonResponse

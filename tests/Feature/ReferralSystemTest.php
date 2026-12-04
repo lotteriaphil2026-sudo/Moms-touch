@@ -29,6 +29,7 @@ class ReferralSystemTest extends TestCase
             'marital_status' => 'Single',
             'password' => 'A-strong-password!9',
             'password_confirmation' => 'A-strong-password!9',
+            'terms_accepted' => true,
         ], $overrides);
     }
 

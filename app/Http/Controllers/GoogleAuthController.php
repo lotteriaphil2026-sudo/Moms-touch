@@ -215,6 +215,7 @@ class GoogleAuthController extends Controller
             'address' => ['required', 'string', 'max:500'],
             'gender' => ['required', Rule::in(['Male', 'Female', 'Other', 'Prefer not to say'])],
             'marital_status' => ['required', Rule::in(['Single', 'Married', 'Widowed', 'Separated'])],
+            'terms_accepted' => ['accepted'],
         ]);
 
         try {
@@ -229,6 +230,8 @@ class GoogleAuthController extends Controller
                     'gender' => $input['gender'],
                     'marital_status' => $input['marital_status'],
                     'password' => Str::random(64),
+                    'terms_accepted_at' => now(),
+                    'terms_version' => config('portal.terms_version'),
                 ]);
                 $user->referrer()->associate($referrer);
                 $user->forceFill([
@@ -341,9 +344,10 @@ class GoogleAuthController extends Controller
 
     private function completeLogin(Request $request, User $user): void
     {
-        Auth::login($user, true);
+        Auth::login($user);
         $request->session()->forget(['google_oauth_state', 'google_oauth_nonce', 'google_oauth_verifier', 'google_onboarding', 'google_signup_referral']);
         $request->session()->regenerate();
+        $request->session()->put('authenticated_at', now()->timestamp);
         app(MemberSignInRecorder::class)->record($request, $user);
         app(InvestmentReminderService::class)->sendIfEligible($user);
 

@@ -254,8 +254,8 @@ document.addEventListener('input', event => {
 });
 document.addEventListener('change', event => {
   if (event.target.id === 'plan-choice' && $('#investment-quote')) {
-    const plan = plans.find(p => p.id === event.target.value);
-    const amount = moneyCents($('#money-amount').value);
+    const plan = plans.find(p => p.id === event.target.value),
+      amount = moneyCents($('#money-amount').value);
     if (amount < plan.min || plan.max !== null && amount > plan.max) $('#money-amount').value = String(plan.min / 100);
     formatMoneyInput($('#money-amount'));
     $('#investment-plan-range').textContent = investmentPlanRangeLabel(plan);

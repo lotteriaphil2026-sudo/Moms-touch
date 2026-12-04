@@ -30,6 +30,8 @@ To report a duplicate payment, cancel a pending request, or ask for a refund, em
 
 Each promotion must disclose who qualifies, what action earns the reward, its value, any expiry date, and how it may be used or redeemed. Review those rules before participating. Do not create false accounts, submit duplicate claims, or use someone else’s details without permission. A referral link gives no authority to collect money on our behalf or make promises about earnings. If a claim is declined or a credit reversed, you may request a review.
 
+The portal currently credits the referring member with a 5% wallet incentive for each referred member investment allocation. The credit is added to the referring member’s available portal balance; it is not a guarantee of a bank or cash payout. Any withdrawal remains subject to the applicable eligibility, review, and payment terms.
+
 ## 6. Acceptable use and website content
 
 Use the website lawfully. Do not impersonate another person, submit false receipts, access another member’s records, or interfere with the website’s operation. You may save your own agreements, receipts, and transaction records. The website’s logos, photos, and other materials belong to their respective owners. Commercial reuse requires permission from the relevant rights holder unless permitted by law.

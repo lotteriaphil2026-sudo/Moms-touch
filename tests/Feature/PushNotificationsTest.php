@@ -218,6 +218,7 @@ class PushNotificationsTest extends TestCase
             'referral_code' => $referrer->referral_code,
             'password' => 'Example-password12!',
             'password_confirmation' => 'Example-password12!',
+            'terms_accepted' => true,
         ])->assertOk()->assertJsonPath('user.is_admin', false);
 
         Queue::assertPushed(SendWebPushNotification::class, 1);
@@ -239,6 +240,7 @@ class PushNotificationsTest extends TestCase
             'address' => '123 Example Street, Makati City',
             'gender' => 'Other',
             'marital_status' => 'Single',
+            'terms_accepted' => true,
         ])->assertOk()->assertJsonPath('user.is_admin', false);
 
         Queue::assertPushed(SendWebPushNotification::class, 2);

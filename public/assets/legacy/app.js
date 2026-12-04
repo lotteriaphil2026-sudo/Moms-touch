@@ -270,6 +270,10 @@ for (const key of ['mt-preview', 'mt-admin-preview']) {
 }
 let state = seed();
 (_state$franchise_appl = (_state = state).franchise_applications) !== null && _state$franchise_appl !== void 0 ? _state$franchise_appl : _state.franchise_applications = [];
+let adminMfaSetupRequired = false,
+  adminMfaSetup = null,
+  adminMfaRecoveryCodes = null,
+  adminMfaSetupError = '';
 let splashLoginPending = false,
   splashPortalReady = false,
   splashVideoEnded = false,
@@ -315,7 +319,7 @@ const depositBankLogos = {
 const nav = [['dashboard', 'grid', 'Overview'], ['wallet', 'wallet', 'My wallet'], ['investments', 'trend', 'Investments'], ['events', 'events', 'Events & Promotions'], ['franchising', 'store', 'Franchising'], ['menu', 'burger', 'Our menu'], ['account', 'user', 'My account']];
 function route() {
   let p = location.hash.replace('#/', '').split('?')[0];
-  return [...nav.map(n => n[0]), 'login', 'register', 'forgot', 'google-onboarding', 'admin'].includes(p) ? p : 'login';
+  return [...nav.map(n => n[0]), 'login', 'register', 'forgot', 'google-onboarding', 'admin-mfa', 'admin'].includes(p) ? p : 'login';
 }
 function showPortalLoader(minimumMs = 0) {
   const loader = $('#portal-loader');
@@ -715,7 +719,14 @@ function openNotificationsModal() {
   const notifications = accountNotifications();
   const unreadCount = Number((_state$wallet2 = state.wallet) === null || _state$wallet2 === void 0 ? void 0 : _state$wallet2.unread_notifications) || 0;
   const notificationItems = notifications.length ? notifications.map(n => `<div class="notification notification-item ${n.read ? 'read' : 'unread'}">${I(n.icon)}<div class="notification-item-content"><div class="notification-heading"><strong>${esc(n.title)}</strong>${n.read ? '' : '<span class="notification-unread">New</span>'}</div><p>${esc(n.detail)}</p>${n.amount ? `<div class="notification-amount">${esc(n.amount)}</div>` : ''}<small>${esc(transactionDateTime(n.time))}</small><details class="notification-details"><summary>View details</summary><dl class="notification-detail-list">${n.details.map(([label, value]) => `<div><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl></details></div></div>`).join('') : `<div class="notification">${I('wallet')}<div><strong>No account activity yet.</strong><p>Your deposits, withdrawals, investments, and interest updates will appear here.</p><small>Account activity</small></div></div>`;
-  openModal(`<h2 id="dialog-title">A little heads-up.</h2><p>Every transaction and wallet request in your account.</p><div class="notification-controls"><span>${unreadCount} unread</span><button class="btn-link" data-action="notifications-read-all" ${unreadCount ? '' : 'disabled'}>Mark all as read</button></div><div class="notification-list">${notificationItems}</div><button class="btn btn-dark" data-action="wallet" type="button">View wallet activity ${I('arrow')}</button>`);
+  openModal(`<h2 id="dialog-title">A little heads-up.</h2><p>Your recent transactions and wallet requests.</p><div class="notification-controls"><span>${unreadCount} unread</span><button class="btn-link" data-action="notifications-read-all" ${unreadCount ? '' : 'disabled'}>Mark all as read</button></div><div class="notification-list">${notificationItems}</div><button class="btn btn-dark" data-action="wallet" type="button">View wallet activity ${I('arrow')}</button>`);
+}
+function activityPager(kind) {
+  var _state$activity_pagin;
+  const key = kind === 'wallet-requests' ? 'wallet_requests' : kind,
+    page = (_state$activity_pagin = state.activity_pagination) === null || _state$activity_pagin === void 0 ? void 0 : _state$activity_pagin[key];
+  if (!page || page.last_page < 2) return '';
+  return `<nav class="activity-pagination" aria-label="${kind === 'transactions' ? 'Transaction' : 'Wallet request'} pages"><span>Page ${page.current_page} of ${page.last_page} · ${page.total} total</span><button class="btn btn-outline" type="button" data-action="activity-page" data-kind="${kind}" data-page="${page.current_page - 1}" ${page.current_page <= 1 ? 'disabled' : ''}>Previous</button><button class="btn btn-outline" type="button" data-action="activity-page" data-kind="${kind}" data-page="${page.current_page + 1}" ${page.current_page >= page.last_page ? 'disabled' : ''}>Next</button></nav>`;
 }
 function transactionsTable(limit = 5, applyActivityFilter = true) {
   const credits = ['deposit', 'interest', 'plan_grant', 'referral_bonus', 'promotion_bonus'];
@@ -732,7 +743,7 @@ function dashboard() {
   return `<div class="member-dashboard">${headingMarkup}${summary}${lower}</div>`;
 }
 function wallet() {
-  return heading('YOUR MONEY, AT A GLANCE', 'A little clarity. A lot of control.', 'Deposit and withdrawal requests are reviewed by an administrator.', `<button class="btn btn-primary" data-action="deposit">${I('plus')}Add funds</button>`) + `<section class="wallet-wide">${walletCard()}<div class="wallet-detail"><h3>Your wallet breakdown</h3><div class="detail-row"><span>Available funds</span><strong>${cash(state.wallet.balance)}</strong></div><div class="detail-row"><span>Reserved withdrawals</span><strong>${cash(state.wallet.held || 0)}</strong></div><div class="detail-row"><span>Investment allocations</span><strong>${cash(state.wallet.invested)}</strong></div><div class="detail-row"><span>Total interest earned</span><strong>${cash(state.wallet.earnings)}</strong></div><div class="detail-row"><span>Referral incentives earned</span><strong>${cash(state.wallet.referral_earnings || 0)}</strong></div><div class="detail-row"><span>Currency</span><strong>Philippine Peso · PHP</strong></div></div></section>${memberWalletRequests()}<section class="panel transactions"><div class="panel-head"><h2>Transaction history</h2><button class="btn-link" data-action="export">${I('download')}Export CSV</button></div><div class="filters" style="padding:0 22px;margin:18px 0 3px">${[['all', 'All activity'], ['deposit', 'Funds added'], ['interest', 'Interest'], ['invest', 'Investments'], ['withdraw', 'Withdrawals'], ['plan_grant', 'Assigned plans'], ['referral_bonus', 'Referral incentives'], ['promotion_bonus', 'Promotion bonuses']].map(([id, name]) => `<button class="filter-chip ${activityFilter === id ? 'active' : ''}" data-action="activity-filter" data-id="${id}" aria-pressed="${activityFilter === id}">${name}</button>`).join('')}</div>${transactionsTable(100)}</section>${walletNotice()}`;
+  return heading('YOUR MONEY, AT A GLANCE', 'A little clarity. A lot of control.', 'Deposit and withdrawal requests are reviewed by an administrator.', `<button class="btn btn-primary" data-action="deposit">${I('plus')}Add funds</button>`) + `<section class="wallet-wide">${walletCard()}<div class="wallet-detail"><h3>Your wallet breakdown</h3><div class="detail-row"><span>Available funds</span><strong>${cash(state.wallet.balance)}</strong></div><div class="detail-row"><span>Reserved withdrawals</span><strong>${cash(state.wallet.held || 0)}</strong></div><div class="detail-row"><span>Investment allocations</span><strong>${cash(state.wallet.invested)}</strong></div><div class="detail-row"><span>Total interest earned</span><strong>${cash(state.wallet.earnings)}</strong></div><div class="detail-row"><span>Referral incentives earned</span><strong>${cash(state.wallet.referral_earnings || 0)}</strong></div><div class="detail-row"><span>Currency</span><strong>Philippine Peso · PHP</strong></div></div></section>${memberWalletRequests()}${activityPager('wallet-requests')}<section class="panel transactions"><div class="panel-head"><h2>Transaction history</h2><button class="btn-link" data-action="export-activity" data-kind="transactions">${I('download')}Export CSV</button></div><div class="filters" style="padding:0 22px;margin:18px 0 3px">${[['all', 'All activity'], ['deposit', 'Funds added'], ['interest', 'Interest'], ['invest', 'Investments'], ['withdraw', 'Withdrawals'], ['plan_grant', 'Assigned plans'], ['referral_bonus', 'Referral incentives'], ['promotion_bonus', 'Promotion bonuses']].map(([id, name]) => `<button class="filter-chip ${activityFilter === id ? 'active' : ''}" data-action="activity-filter" data-id="${id}" aria-pressed="${activityFilter === id}">${name}</button>`).join('')}</div>${transactionsTable(20)}${activityPager('transactions')}</section>${walletNotice()}`;
 }
 function investments() {
   return planInvestmentPage();
@@ -823,8 +834,16 @@ function account() {
   const pushPanel = `<section class="profile-panel" id="phone-push-panel" style="margin-top:20px"><h3>Phone notifications</h3><p>Get alerts for interest credits, deposits, withdrawals, investments, and up to two Korea raffle reminders daily while the promotion is active (10:00 AM and 6:00 PM Philippine time). Alerts may appear on your lock screen; you can turn them off here or in your device settings.</p><p>On iPhone or iPad, allow badges for Mom’s Touch in Settings → Notifications to show a number on the Home Screen icon.</p><p id="phone-push-status" class="muted" role="status" aria-live="polite">Checking this device…</p><button id="phone-push-button" class="btn btn-outline" type="button" data-push-action="enable">Enable on this device</button></section>`;
   return markup.replace('<div class="rate-note" style="margin-top:20px">', pushPanel + '<div class="rate-note" style="margin-top:20px">');
 }
+function adminMfaPageMarkup() {
+  if (Array.isArray(adminMfaRecoveryCodes)) return `<div class="auth-page"><section class="auth-form-wrap"><div class="auth-content"><div class="eyebrow">ADMINISTRATOR SECURITY</div><h1>Save your recovery codes.</h1><p>Each code works once if you lose access to your authenticator. Store them somewhere private, not on this device.</p><ul>${adminMfaRecoveryCodes.map(code => `<li><code>${esc(code)}</code></li>`).join('')}</ul><button class="btn btn-dark" type="button" data-action="admin-mfa-complete">I saved these codes</button></div></section></div>`;
+  const setup = adminMfaSetupRequired,
+    ready = Boolean(adminMfaSetup === null || adminMfaSetup === void 0 ? void 0 : adminMfaSetup.secret);
+  const instructions = setup ? `<p>Add an account in your authenticator app using this setup key:</p><p><code class="admin-mfa-secret">${ready ? esc(adminMfaSetup.secret) : 'Preparing your secure setup key…'}</code></p><p>Choose time-based one-time passwords (TOTP), then enter the current six-digit code below.</p>` : '<p>Enter the current six-digit code from your authenticator app, or an unused recovery code.</p>';
+  return `<div class="auth-page"><section class="auth-form-wrap"><div class="auth-content"><div class="eyebrow">ADMINISTRATOR SECURITY</div><h1>${setup ? 'Set up two-factor sign-in.' : 'Verify your sign-in.'}</h1>${instructions}${adminMfaSetupError ? `<div class="form-error" role="status">${esc(adminMfaSetupError)} <button type="button" data-action="admin-mfa-retry">Try again</button></div>` : ''}<form id="auth-form" data-kind="admin-mfa"><div class="field"><label for="admin-mfa-code">${setup ? 'Authenticator code' : 'Authenticator or recovery code'}</label><input id="admin-mfa-code" name="code" type="text" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="20" required></div><div class="form-message" role="status"></div><button class="btn btn-dark" type="submit" ${setup && !ready ? 'disabled' : ''}>${setup ? 'Confirm and enable' : 'Verify and continue'} ${I('arrow')}</button></form><button class="btn-link" type="button" data-action="admin-mfa-signout">Sign out</button></div></section></div>`;
+}
 function authPage(page) {
   var _window$PORTAL_CONFIG5, _window$PORTAL_CONFIG6, _window$PORTAL_CONFIG7, _window$PORTAL_CONFIG8;
+  if (page === 'admin-mfa') return adminMfaPageMarkup();
   const googleSignup = page === 'google-onboarding',
     register = page === 'register' || googleSignup,
     forgot = page === 'forgot';
@@ -841,9 +860,10 @@ function authPage(page) {
   <div class="field"><label for="auth-birthday">Birthday</label><input id="auth-birthday" name="date_of_birth" type="date" required autocomplete="bday"></div>
   <div class="field"><label for="auth-address">Address</label><textarea id="auth-address" name="address" placeholder="Enter your residential address" required maxlength="500" autocomplete="street-address" rows="3"></textarea></div>
   <div class="field"><label for="auth-gender">Gender</label><select id="auth-gender" name="gender" required><option value="" selected disabled>Select your gender</option><option value="Male">Male</option><option value="Female">Female</option><option value="Other">Other</option><option value="Prefer not to say">Prefer not to say</option></select></div>
-  <div class="field"><label for="auth-marital-status">Marital status</label><select id="auth-marital-status" name="marital_status" required><option value="" selected disabled>Select your marital status</option><option value="Single">Single</option><option value="Married">Married</option><option value="Widowed">Widowed</option><option value="Separated">Separated</option></select></div>` : '';
+  <div class="field"><label for="auth-marital-status">Marital status</label><select id="auth-marital-status" name="marital_status" required><option value="" selected disabled>Select your marital status</option><option value="Single">Single</option><option value="Married">Married</option><option value="Widowed">Widowed</option><option value="Separated">Separated</option></select></div>
+  <div class="field auth-terms-consent"><label><input type="checkbox" name="terms_accepted" value="1" required> I agree to the <a href="/terms-and-conditions" target="_blank" rel="noopener noreferrer">Terms and Conditions</a> and acknowledge the <a href="/privacy-policy" target="_blank" rel="noopener noreferrer">Privacy Policy</a>.</label></div>` : '';
   const passwordFields = forgot || googleSignup ? '' : `<div class="field"><label for="auth-password">Password</label><div class="password-wrap"><input id="auth-password" name="password" type="password" placeholder="${register ? 'At least 8 characters' : 'Enter your password'}" required minlength="${register ? '8' : '1'}" maxlength="128" autocomplete="${register ? 'new-password' : 'current-password'}"><button type="button" class="password-toggle" data-action="password" aria-label="Show password">${I('eye')}</button></div></div>${register ? '<div class="field"><label for="auth-confirm">Confirm password</label><input id="auth-confirm" name="password_confirmation" type="password" placeholder="Re-enter your password" minlength="8" required autocomplete="new-password"></div>' : ''}`;
-  const loginOptions = !register && !forgot ? '<div class="auth-options"><label><input type="checkbox" name="remember">Remember me</label><a href="#/forgot">Forgot password?</a></div>' : '';
+  const loginOptions = !register && !forgot ? '<div class="auth-options"><a href="#/forgot">Forgot password?</a></div>' : '';
   const emailField = googleSignup ? `<div class="field"><label for="auth-email">Verified Google email</label><input id="auth-email" value="${esc((googleOnboardingProfile === null || googleOnboardingProfile === void 0 ? void 0 : googleOnboardingProfile.email) || '')}" type="email" readonly><small>This address was verified by Google.</small></div>` : `<div class="field"><label for="auth-email">Email address</label><input id="auth-email" name="email" type="email" placeholder="you@example.com" required autocomplete="email" maxlength="254"></div>`;
   const authLinks = native ? `<div class="auth-alternate">${register || forgot ? `Already a member? <a href="#/login${authDestination() === 'franchising' ? '?return=franchising' : ''}">Sign in</a>` : `${(_window$PORTAL_CONFIG5 = window.PORTAL_CONFIG) !== null && _window$PORTAL_CONFIG5 !== void 0 && _window$PORTAL_CONFIG5.registration_enabled ? 'New around here?' : 'Registration is currently closed. Existing member?'} <a href="#/${(_window$PORTAL_CONFIG6 = window.PORTAL_CONFIG) !== null && _window$PORTAL_CONFIG6 !== void 0 && _window$PORTAL_CONFIG6.registration_enabled ? 'register' : 'login'}${authDestination() === 'franchising' ? '?return=franchising' : ''}">${(_window$PORTAL_CONFIG7 = window.PORTAL_CONFIG) !== null && _window$PORTAL_CONFIG7 !== void 0 && _window$PORTAL_CONFIG7.registration_enabled ? 'Join the club' : 'Sign in'}</a>`}</div>` : '';
   const title = googleSignup ? 'Finish setting up.' : forgot ? 'A fresh start.' : register ? 'Make yourself at home.' : 'Welcome back.';
@@ -875,7 +895,7 @@ function showGoogleLoginPrompt(page) {
 }
 function render() {
   let p = route();
-  const auth = ['login', 'register', 'forgot', 'google-onboarding'];
+  const auth = ['login', 'register', 'forgot', 'google-onboarding', 'admin-mfa'];
   if (!location.hash) {
     history.replaceState(null, '', '#/login');
     p = 'login';
@@ -910,6 +930,7 @@ function render() {
     register: 'Join the Club',
     forgot: 'Password Reset',
     'google-onboarding': 'Join the Club',
+    'admin-mfa': 'Administrator verification',
     admin: 'Administration'
   }[p]} — Mom’s Touch`;
   $('#app').innerHTML = auth.includes(p) ? authPage(p) : p === 'admin' ? adminShell(adminPage()) : shell({
@@ -944,6 +965,22 @@ function render() {
   if (googleOnboardingError) {
     toast(googleOnboardingError);
     googleOnboardingError = null;
+  }
+}
+async function beginAdminMfa(response) {
+  adminMfaSetupRequired = response.admin_mfa_setup_required === true;
+  adminMfaSetup = null;
+  adminMfaRecoveryCodes = null;
+  adminMfaSetupError = '';
+  state = seed();
+  history.replaceState(null, '', '#/admin-mfa');
+  if (adminMfaSetupRequired) {
+    try {
+      adminMfaSetup = await api('admin/mfa/setup');
+      adminMfaSetupRequired = adminMfaSetup.setup_required === true;
+    } catch (error) {
+      adminMfaSetupError = error.message;
+    }
   }
 }
 function toast(message) {
@@ -1198,8 +1235,8 @@ async function applyTransaction(type, raw, planId, requestId, note = '', withdra
   if (!window.PORTAL_CONFIG.financial_operations_enabled) throw new Error('Wallet operations are temporarily paused.');
   const amount = moneyCents(raw);
   if (amount < 10000 || amount > 100000000) throw new Error('Enter an amount between ₱100 and ₱1,000,000, with up to two decimal places.');
-  const plan = plans.find(p => p.id === planId);
-  const planRange = depositPlanRanges.find(item => item.id === planId);
+  const plan = plans.find(p => p.id === planId),
+    planRange = depositPlanRanges.find(item => item.id === planId);
   if (type === 'invest') {
     if (!plan || !planRange) throw new Error('Choose a valid investment plan.');
     if (amount < planRange.minimum || planRange.maximum !== null && amount > planRange.maximum) throw new Error(`The ${planRange.label} amount must be ${cash(planRange.minimum)}${planRange.maximum === null ? ' or more' : ` to ${cash(planRange.maximum)}`}.`);
@@ -1217,18 +1254,44 @@ async function applyTransaction(type, raw, planId, requestId, note = '', withdra
   });
   return state;
 }
-function exportCSV() {
-  const rows = [['Transaction ID', 'Type', 'Description', 'Amount (PHP)', 'Date'], ...state.transactions.map(t => [t.id, t.type, t.description, (t.amount / 100).toFixed(2), t.created_at])];
-  const csv = rows.map(row => row.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\r\n');
-  const url = URL.createObjectURL(new Blob(['\ufeff' + csv], {
-    type: 'text/csv;charset=utf-8;'
-  }));
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = 'moms-touch-wallet-activity.csv';
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-  toast('Your wallet activity has been exported.');
+async function loadMemberActivity(kind, page) {
+  var _state2, _state2$activity_pagi;
+  const routeKind = kind === 'wallet_requests' ? 'wallet-requests' : kind,
+    query = new URLSearchParams({
+      page: String(page)
+    });
+  if (routeKind === 'transactions') query.set('filter', activityFilter);
+  const result = await api(`activity/${routeKind}?${query}`);
+  const stateKey = routeKind === 'wallet-requests' ? 'wallet_requests' : 'transactions';
+  state[stateKey] = result.items;
+  (_state2$activity_pagi = (_state2 = state).activity_pagination) !== null && _state2$activity_pagi !== void 0 ? _state2$activity_pagi : _state2.activity_pagination = {};
+  state.activity_pagination[stateKey] = result.pagination;
+  render();
+}
+async function exportActivity(kind) {
+  const routeKind = kind === 'wallet_requests' ? 'wallet-requests' : kind,
+    query = new URLSearchParams();
+  if (routeKind === 'transactions') query.set('filter', activityFilter);
+  const queryString = query.toString(),
+    response = await fetch(`/portal/activity/${routeKind}/export${queryString ? '?' + queryString : ''}`, {
+      credentials: 'same-origin',
+      cache: 'no-store',
+      headers: {
+        Accept: 'text/csv'
+      }
+    });
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}));
+    throw new Error(error.message || 'The activity export could not be downloaded.');
+  }
+  const blob = await response.blob(),
+    url = URL.createObjectURL(blob),
+    link = document.createElement('a');
+  link.href = url;
+  link.download = routeKind === 'transactions' ? 'moms-touch-transactions.csv' : 'moms-touch-wallet-requests.csv';
+  link.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  toast('Your activity has been exported.');
 }
 function searchResults(q) {
   const found = [...events.map(e => ({
@@ -1453,7 +1516,22 @@ document.addEventListener('click', async e => {
   }
   if (action === 'activity-filter') {
     activityFilter = id;
-    render();
+    try {
+      await loadMemberActivity('transactions', 1);
+    } catch (error) {
+      toast(error.message);
+    }
+    return;
+  }
+  if (action === 'activity-page') {
+    const kind = el.dataset.kind,
+      page = Number(el.dataset.page);
+    if (!Number.isInteger(page) || page < 1) return;
+    try {
+      await loadMemberActivity(kind, page);
+    } catch (error) {
+      toast(error.message);
+    }
     return;
   }
   if (action === 'event-tab') {
@@ -1470,14 +1548,54 @@ document.addEventListener('click', async e => {
     render();
     return;
   }
-  if (action === 'export') {
-    exportCSV();
+  if (action === 'export-activity') {
+    try {
+      await exportActivity(el.dataset.kind);
+    } catch (error) {
+      toast(error.message);
+    }
     return;
   }
   if (action === 'password') {
     const inp = $('#auth-password');
     inp.type = inp.type === 'password' ? 'text' : 'password';
     el.setAttribute('aria-label', inp.type === 'password' ? 'Show password' : 'Hide password');
+    return;
+  }
+  if (action === 'admin-mfa-complete') {
+    try {
+      state = await api('state');
+      adminMfaRecoveryCodes = null;
+      render();
+      go('admin');
+      toast('Administrator verification complete.');
+    } catch (error) {
+      toast(error.message);
+    }
+    return;
+  }
+  if (action === 'admin-mfa-signout') {
+    try {
+      await api('logout', 'POST');
+      state = seed();
+      adminMfaSetupRequired = false;
+      adminMfaSetup = null;
+      adminMfaRecoveryCodes = null;
+      adminMfaSetupError = '';
+      go('login');
+    } catch (error) {
+      toast(error.message);
+    }
+    return;
+  }
+  if (action === 'admin-mfa-retry') {
+    try {
+      adminMfaSetup = await api('admin/mfa/setup');
+      adminMfaSetupError = '';
+    } catch (error) {
+      adminMfaSetupError = error.message;
+    }
+    render();
     return;
   }
   if (action === 'logout') {
@@ -1638,7 +1756,28 @@ document.addEventListener('submit', async e => {
     if (form.id === 'auth-form') {
       if (!native) throw new Error('Sign-in is temporarily unavailable. Please check back soon.');
       const kind = form.dataset.kind;
-      if (kind === 'forgot') {
+      if (kind === 'admin-mfa') {
+        const code = String(data.code || '').trim();
+        const verification = /^\d{6}$/.test(code) ? {
+          code
+        } : {
+          recovery_code: code
+        };
+        const result = await api('admin/mfa/verify', 'POST', verification);
+        if (Array.isArray(result.recovery_codes)) {
+          adminMfaRecoveryCodes = result.recovery_codes;
+          adminMfaSetup = null;
+          adminMfaSetupRequired = false;
+          render();
+          return;
+        }
+        adminMfaSetup = null;
+        adminMfaRecoveryCodes = null;
+        adminMfaSetupError = '';
+        state = await api('state');
+        go('admin');
+        toast('Administrator verification complete.');
+      } else if (kind === 'forgot') {
         await api('forgot-password', 'POST', {
           email: data.email
         });
@@ -1647,10 +1786,13 @@ document.addEventListener('submit', async e => {
         var _window$MomsTouchInst2;
         const isNewSignup = kind === 'register' || kind === 'google-register',
           endpoint = kind === 'register' ? 'register' : kind === 'google-register' ? 'google-register' : 'login';
-        state = await api(endpoint, 'POST', {
-          ...data,
-          remember: !!data.remember
-        });
+        const result = await api(endpoint, 'POST', data);
+        if (result.admin_mfa_required) {
+          await beginAdminMfa(result);
+          render();
+          return;
+        }
+        state = result;
         if (state.user) startPresenceHeartbeat();
         googleOnboardingProfile = null;
         if (state.user && !state.user.is_admin && !isNewSignup) (_window$MomsTouchInst2 = window.MomsTouchInstall) === null || _window$MomsTouchInst2 === void 0 || _window$MomsTouchInst2.showForUser(state.user.id);
@@ -1725,6 +1867,7 @@ async function init() {
   if (native) {
     try {
       state = await api('state');
+      if (state.admin_mfa_required) await beginAdminMfa(state);
       if (state.user) startPresenceHeartbeat();
     } catch {
       state = seed();

@@ -1,7 +1,7 @@
 <?php
-use App\Models\{MemberSignIn, User};
+use App\Models\{MemberSignIn, User, WalletRequest};
 use App\Services\{InterestAccrualService, InvestmentReminderService, KoreaRaffleService, WebPushNotificationService};
-use Illuminate\Support\Facades\{Artisan, DB, Schedule};
+use Illuminate\Support\Facades\{Artisan, DB, Log, Schedule, Storage};
 use Minishlink\WebPush\VAPID;
 
 Artisan::command('portal:push-keys', function () {
@@ -111,6 +111,70 @@ Artisan::command('portal:prune-visitor-verifications', function () {
     $this->info("Deleted {$deleted} expired visitor verification records.");
 })->purpose('Delete expired first-visit CAPTCHA verification records');
 Schedule::command('portal:prune-visitor-verifications')->daily()->withoutOverlapping();
+
+Artisan::command('portal:prune-deposit-receipts', function () {
+    $cutoff = now()->subDays(90);
+    $removed = 0;
+    $failures = 0;
+    $disk = Storage::disk('local');
+
+    WalletRequest::query()
+        ->whereIn('status', ['approved', 'rejected'])
+        ->whereNotNull('reviewed_at')
+        ->where('reviewed_at', '<=', $cutoff)
+        ->whereNotNull('receipt_path')
+        ->chunkById(100, function ($requests) use ($disk, &$removed, &$failures): void {
+            foreach ($requests as $walletRequest) {
+                $path = $walletRequest->receipt_path;
+                if ($disk->exists($path) && ! $disk->delete($path)) {
+                    Log::warning('A resolved deposit receipt could not be deleted.', [
+                        'wallet_request_id' => $walletRequest->id,
+                    ]);
+                    $failures++;
+
+                    continue;
+                }
+
+                $walletRequest->forceFill(['receipt_path' => null])->save();
+                $removed++;
+            }
+        });
+
+    $this->info("Removed receipt files and paths for {$removed} resolved requests.");
+    if ($failures > 0) {
+        $this->error("{$failures} receipt files could not be deleted; their records were retained for retry.");
+
+        return 1;
+    }
+
+    return 0;
+})->purpose('Delete private receipt uploads 90 days after deposit request resolution');
+Schedule::command('portal:prune-deposit-receipts')->daily()->withoutOverlapping();
+
+Artisan::command('portal:admin-reset-mfa {email}', function () {
+    $email = strtolower(trim((string) $this->argument('email')));
+    $admin = User::query()->where('email', $email)->where('is_admin', true)->first();
+    if (! $admin) {
+        $this->error('No administrator account was found for that email.');
+
+        return 1;
+    }
+
+    $admin->forceFill([
+        'two_factor_secret' => null,
+        'two_factor_recovery_codes' => null,
+        'two_factor_confirmed_at' => null,
+        'two_factor_last_counter' => null,
+    ])->save();
+
+    if (config('session.driver') === 'database') {
+        DB::table(config('session.table', 'sessions'))->where('user_id', $admin->id)->delete();
+    }
+
+    $this->info('Administrator MFA has been reset. The next sign-in must enroll a new authenticator.');
+
+    return 0;
+})->purpose('Reset an administrator authenticator after verifying their identity out of band');
 
 Artisan::command('portal:create-admin {email?} {--name=}', function () {
     $email = strtolower(trim($this->argument('email') ?: $this->ask('Admin email address')));

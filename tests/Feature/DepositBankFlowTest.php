@@ -5,7 +5,7 @@ namespace Tests\Feature;
 use App\Models\{User, Wallet, WalletRequest};
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\{Artisan, Storage};
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -345,6 +345,54 @@ class DepositBankFlowTest extends TestCase
             'user_id' => $dummy->id,
             'type' => 'deposit',
             'receipt_path' => null,
+        ]);
+    }
+
+    public function test_resolved_receipts_are_removed_after_ninety_days_without_deleting_request_records(): void
+    {
+        config(['portal.deposit_qr_demo_mode' => false]);
+        $member = $this->account();
+        $admin = $this->account(true);
+        $resolvedId = (string) Str::uuid();
+        $pendingId = (string) Str::uuid();
+
+        $this->actingAs($member)->submitDeposit([
+            'type' => 'deposit',
+            'amount' => '5000',
+            'payment_method' => 'bpi',
+            'request_id' => $resolvedId,
+        ])->assertOk();
+        $this->submitDeposit([
+            'type' => 'deposit',
+            'amount' => '5000',
+            'payment_method' => 'bpi',
+            'request_id' => $pendingId,
+        ])->assertOk();
+
+        $resolved = WalletRequest::where('request_id', $resolvedId)->firstOrFail();
+        $pending = WalletRequest::where('request_id', $pendingId)->firstOrFail();
+        $resolvedReceipt = $resolved->receipt_path;
+        $pendingReceipt = $pending->receipt_path;
+
+        $this->actingAs($admin)->postJson('/portal/admin/requests/'.$resolved->id.'/review', [
+            'decision' => 'approve',
+            'note' => 'Payment verified',
+        ])->assertOk();
+
+        $this->travel(91)->days();
+        Artisan::call('portal:prune-deposit-receipts');
+
+        Storage::disk('local')->assertMissing($resolvedReceipt);
+        Storage::disk('local')->assertExists($pendingReceipt);
+        $this->assertDatabaseHas('wallet_requests', [
+            'id' => $resolved->id,
+            'status' => 'approved',
+            'receipt_path' => null,
+        ]);
+        $this->assertDatabaseHas('wallet_requests', [
+            'id' => $pending->id,
+            'status' => 'pending',
+            'receipt_path' => $pendingReceipt,
         ]);
     }
 }

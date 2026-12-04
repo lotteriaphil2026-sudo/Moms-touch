@@ -762,15 +762,15 @@ window.setInterval(async () => {
 }, 30000);
 document.addEventListener('change', event => {
   if (event.target.id === 'admin-upgrade-plan') {
-    const form = event.target.form;
-    const plan = plans.find(v => v.id === event.target.value);
-    const hint = form && form.querySelector('#admin-upgrade-amount-hint');
-    if (plan && hint) hint.textContent = adminUpgradeAmountHint(plan, Number(form.dataset.currentAmount) || 0);
+    const form = event.target.form,
+      p = plans.find(v => v.id === event.target.value),
+      hint = form && form.querySelector('#admin-upgrade-amount-hint');
+    if (p && hint) hint.textContent = adminUpgradeAmountHint(p, Number(form.dataset.currentAmount) || 0);
   }
   if (event.target.id === 'admin-plan') {
     const p = plans.find(v => v.id === event.target.value);
-    const amount = document.getElementById('admin-amount');
-    const cents = moneyCents(amount.value);
+    const amount = document.getElementById('admin-amount'),
+      cents = moneyCents(amount.value);
     if (p && (cents < p.min || p.max !== null && cents > p.max)) amount.value = String(p.min / 100);
   }
 });

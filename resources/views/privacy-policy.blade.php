@@ -1,14 +1,15 @@
 <!doctype html>
 <html lang="en">
 <head>
+    @php($assetManifest = json_decode(file_get_contents(public_path('assets/legacy/manifest.json')), true, 512, JSON_THROW_ON_ERROR))
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#f4ad19">
     <meta name="description" content="Mom's Touch Philippines website privacy policy">
     <title>Mom's Touch PH Website Privacy Policy</title>
     <link rel="icon" type="image/png" sizes="512x512" href="/assets/home-screen-icon-512.png">
-    <link rel="stylesheet" href="/assets/fonts.css?v=20261204-privacy">
-    <link rel="stylesheet" href="/assets/style.css?v=20261204-privacy">
+    <link rel="stylesheet" href="{{ $assetManifest['fonts.css'] }}">
+    <link rel="stylesheet" href="{{ $assetManifest['style.css'] }}">
     <style>
         body { background: #f7f8fa; color: #343b48; }
         .privacy-page { width: min(860px, calc(100% - 32px)); margin: 32px auto 64px; }

@@ -856,3 +856,41 @@ body.splash-login-entering .auth-form-wrap{animation:splash-login-form-in 300ms 
   padding:5px;
   background:rgba(255,255,255,.92);
 }
+.auth-content .auth-terms-consent label{
+  display:flex;
+  align-items:flex-start;
+  gap:9px;
+  color:#5f5a51;
+  font-size:11px;
+  line-height:1.55;
+}
+.auth-content .auth-terms-consent input[type=checkbox]{
+  flex:0 0 18px;
+  width:18px;
+  min-height:18px;
+  margin:1px 0 0;
+  padding:0;
+}
+.auth-terms-consent a{color:#8f6e2d;text-decoration:underline}
+.admin-mfa-secret{
+  display:inline-block;
+  max-width:100%;
+  padding:10px 12px;
+  overflow-wrap:anywhere;
+  background:#f6f3ed;
+  border-radius:8px;
+  letter-spacing:.12em;
+}
+.activity-pagination{
+  display:flex;
+  align-items:center;
+  justify-content:flex-end;
+  flex-wrap:wrap;
+  gap:10px;
+  padding:16px 22px;
+}
+.activity-pagination span{
+  margin-right:auto;
+  color:var(--muted);
+  font-size:11px;
+}

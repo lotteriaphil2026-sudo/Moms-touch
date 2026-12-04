@@ -1,0 +1,19 @@
+{
+  "account-workflows.js": "/assets/legacy/account-workflows.js?v=c1f03e16db0b5529",
+  "admin.js": "/assets/legacy/admin.js?v=9822081d1a11e743",
+  "app.js": "/assets/legacy/app.js?v=7a239238a1554d14",
+  "deposit-receipt.js": "/assets/legacy/deposit-receipt.js?v=1552212f10887695",
+  "franchising.js": "/assets/legacy/franchising.js?v=35a9691e99ba8e62",
+  "install-popup.js": "/assets/legacy/install-popup.js?v=39a153dc0ebf6d36",
+  "investment-plans.js": "/assets/legacy/investment-plans.js?v=e9c7976831a0697b",
+  "korea-raffle.js": "/assets/legacy/korea-raffle.js?v=b35e2c64ed553183",
+  "menu-preview.js": "/assets/legacy/menu-preview.js?v=798a3d3afc777445",
+  "push-notifications.js": "/assets/legacy/push-notifications.js?v=92e6014a4051f21f",
+  "admin.css": "/assets/admin.css?v=9ad43200a1aaced6",
+  "deposit-receipt.css": "/assets/deposit-receipt.css?v=480f87b1ccf8f5aa",
+  "fonts.css": "/assets/fonts.css?v=bf4935c4763ab912",
+  "install-popup.css": "/assets/install-popup.css?v=37dd4448007110b7",
+  "style.css": "/assets/style.css?v=d7d1f10a09c55be0",
+  "visitor-verification.css": "/assets/visitor-verification.css?v=dd4a6f8962ead0ef",
+  "visitor-verification.js": "/assets/visitor-verification.js?v=832e8b562b67cc9c"
+}

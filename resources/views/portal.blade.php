@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 @php
+    $assetManifest = json_decode(file_get_contents(public_path('assets/legacy/manifest.json')), true, 512, JSON_THROW_ON_ERROR);
     $referralCode = request()->query('ref');
     $referralCode = is_string($referralCode) ? substr(trim($referralCode), 0, 80) : '';
     $specialReferralCode = request()->query('special_ref');
@@ -42,9 +43,9 @@
 <meta property="og:image:alt" content="{{ $socialImageAlt }}">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="{{ $socialTitle }}">
 <meta name="twitter:description" content="{{ $socialDescription }}"><meta name="twitter:image" content="{{ $socialImage }}">
-<link rel="icon" type="image/png" sizes="512x512" href="/assets/home-screen-icon-512.png"><link rel="apple-touch-icon" sizes="512x512" href="/assets/home-screen-icon-512.png"><link rel="manifest" href="/site.webmanifest"><link rel="stylesheet" href="/assets/fonts.css?v=20261117-production"><link rel="stylesheet" href="/assets/style.css?v=20261201-full-menu-images"><link rel="stylesheet" href="/assets/admin.css?v=20261129-account-type-filters"><link rel="stylesheet" href="/assets/install-popup.css?v=20261127-soft-ui"><link rel="stylesheet" href="/assets/deposit-receipt.css?v=20261127-logo-receipt">
+<link rel="icon" type="image/png" sizes="512x512" href="/assets/home-screen-icon-512.png"><link rel="apple-touch-icon" sizes="512x512" href="/assets/home-screen-icon-512.png"><link rel="manifest" href="/site.webmanifest"><link rel="stylesheet" href="{{ $assetManifest['fonts.css'] }}"><link rel="stylesheet" href="{{ $assetManifest['style.css'] }}"><link rel="stylesheet" href="{{ $assetManifest['admin.css'] }}"><link rel="stylesheet" href="{{ $assetManifest['install-popup.css'] }}"><link rel="stylesheet" href="{{ $assetManifest['deposit-receipt.css'] }}">
 @if($visitorVerificationRequired)
-<link rel="stylesheet" href="/assets/visitor-verification.css?v=20261201-first-ip-check">
+<link rel="stylesheet" href="{{ $assetManifest['visitor-verification.css'] }}">
 @endif
 </head>
 <body>
@@ -64,9 +65,9 @@
 <div id="app" @if($visitorVerificationRequired) hidden @endif></div><div id="modal-root" @if($visitorVerificationRequired) hidden @endif></div><div id="toast" role="status" aria-live="polite" @if($visitorVerificationRequired) hidden @endif></div>
 <script nonce="{{ request()->attributes->get('csp_nonce') }}">window.PORTAL_CONFIG = {laravel: true, financial_operations_enabled: @json((bool) config('portal.financial_operations_enabled')), registration_enabled: @json((bool) config('portal.registration_enabled')), google_login_enabled: @json((bool) config('services.google.client_id') && (bool) config('services.google.client_secret')), demo_deposit_qr: @json((bool) config('portal.deposit_qr_demo_mode')), web_push_public_key: @json(config('webpush.vapid.public_key')), visitor_verification_required: @json($visitorVerificationRequired), csrf: @json(csrf_token())};</script>
 @if($visitorVerificationRequired)
-<script src="/assets/visitor-verification.js?v=20261201-first-ip-check"></script>
+<script src="{{ $assetManifest['visitor-verification.js'] }}"></script>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 @endif
-<script src="/assets/legacy/investment-plans.js?v=20261202-money-format" defer></script><script src="/assets/legacy/franchising.js?v=20261130-chrome74-compat" defer></script><script src="/assets/legacy/account-workflows.js?v=20261130-chrome74-compat" defer></script><script src="/assets/legacy/admin.js?v=20261202-money-format" defer></script><script src="/assets/legacy/install-popup.js?v=20261130-chrome74-compat" defer></script><script src="/assets/legacy/deposit-receipt.js?v=20261130-chrome74-compat" defer></script><script src="/assets/legacy/app.js?v=20261201-first-ip-check" defer></script><script src="/assets/legacy/push-notifications.js?v=20261130-chrome74-compat" defer></script>
+<script src="{{ $legacyAssets['investment-plans.js'] }}" defer></script><script src="{{ $legacyAssets['franchising.js'] }}" defer></script><script src="{{ $legacyAssets['account-workflows.js'] }}" defer></script><script src="{{ $legacyAssets['admin.js'] }}" defer></script><script src="{{ $legacyAssets['install-popup.js'] }}" defer></script><script src="{{ $legacyAssets['deposit-receipt.js'] }}" defer></script><script src="{{ $legacyAssets['app.js'] }}" defer></script><script src="{{ $legacyAssets['push-notifications.js'] }}" defer></script>
 </body>
 </html>

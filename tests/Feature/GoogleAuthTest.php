@@ -137,6 +137,7 @@ PEM;
             'address' => '123 Example Street, Makati City',
             'gender' => 'Other',
             'marital_status' => 'Single',
+            'terms_accepted' => true,
         ])->assertOk()->assertJsonPath('user.email', 'new-member@example.test');
 
         $member = User::where('email', 'new-member@example.test')->firstOrFail();
@@ -144,6 +145,8 @@ PEM;
         $this->assertSame($referrer->id, $member->referrer_id);
         $this->assertSame('google-new-member', $member->google_id);
         $this->assertNotNull($member->email_verified_at);
+        $this->assertNotNull($member->terms_accepted_at);
+        $this->assertSame(config('portal.terms_version'), $member->terms_version);
         $this->assertDatabaseHas('wallets', ['user_id' => $member->id]);
         $this->assertDatabaseHas('member_sign_ins', ['user_id' => $member->id]);
     }
