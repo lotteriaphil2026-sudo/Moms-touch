@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\{MemberSignIn, User, Wallet};
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\RateLimiter;
 use Tests\TestCase;
 
 class MemberSignInTest extends TestCase
@@ -91,6 +92,45 @@ class MemberSignInTest extends TestCase
         $this->postJson('/portal/login', ['email' => $admin->email, 'password' => 'password'])->assertOk();
 
         $this->assertDatabaseCount('member_sign_ins', 0);
+    }
+
+    public function test_five_failed_attempts_cool_down_the_account_for_one_minute(): void
+    {
+        $member = $this->account();
+        $accountKey = 'portal-login-account:' . sha1(strtolower($member->email));
+        RateLimiter::clear($accountKey);
+
+        for ($attempt = 0; $attempt < 5; $attempt++) {
+            $this->postJson('/portal/login', ['email' => $member->email, 'password' => 'incorrect'])
+                ->assertUnprocessable();
+        }
+
+        $this->postJson('/portal/login', ['email' => $member->email, 'password' => 'incorrect'])
+            ->assertStatus(429)
+            ->assertHeader('Retry-After');
+    }
+
+    public function test_shared_ip_has_a_separate_more_generous_failure_limit(): void
+    {
+        $ipKey = 'portal-login-ip:' . sha1('203.0.113.99');
+        RateLimiter::clear($ipKey);
+
+        for ($attempt = 0; $attempt < 30; $attempt++) {
+            $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.99'])
+                ->postJson('/portal/login', [
+                    'email' => 'unknown-'.$attempt.'@example.test',
+                    'password' => 'incorrect',
+                ])
+                ->assertUnprocessable();
+        }
+
+        $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.99'])
+            ->postJson('/portal/login', [
+                'email' => 'unknown-30@example.test',
+                'password' => 'incorrect',
+            ])
+            ->assertStatus(429)
+            ->assertHeader('Retry-After');
     }
 
     public function test_only_administrators_can_view_member_sign_in_history(): void

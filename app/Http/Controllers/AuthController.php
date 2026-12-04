@@ -5,6 +5,7 @@ use App\Services\{InvestmentReminderService, MemberSignInRecorder, WebPushNotifi
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\{JsonResponse, Request};
 use Illuminate\Support\Facades\{Auth, DB, Hash, Password};
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\{Rules, ValidationException};
@@ -14,9 +15,23 @@ class AuthController extends Controller
     {
         $request->merge(['email' => strtolower(trim((string) $request->input('email')))]);
         $credentials = $request->validate(['email' => ['required', 'email'], 'password' => ['required', 'string', 'max:128']]);
+        $email = (string) $credentials['email'];
+        $accountKey = 'portal-login-account:' . sha1($email);
+        $ipKey = 'portal-login-ip:' . sha1((string) $request->ip());
+
+        if (RateLimiter::tooManyAttempts($accountKey, 5)) {
+            return $this->loginThrottleResponse($accountKey);
+        }
+        if (RateLimiter::tooManyAttempts($ipKey, 30)) {
+            return $this->loginThrottleResponse($ipKey);
+        }
+
         if (!Auth::attempt($credentials, $request->boolean('remember'))) {
+            RateLimiter::hit($accountKey, 60);
+            RateLimiter::hit($ipKey, 60);
             throw ValidationException::withMessages(['email' => 'The email or password is incorrect. Please try again.']);
         }
+        RateLimiter::clear($accountKey);
         $user = $request->user();
         if ($user instanceof User && !$user->is_admin) {
             app(MemberSignInRecorder::class)->record($request, $user);
@@ -27,6 +42,19 @@ class AuthController extends Controller
         }
 
         return $portal->state($request);
+    }
+    private function loginThrottleResponse(string $key): JsonResponse
+    {
+        $seconds = max(1, RateLimiter::availableIn($key));
+        $message = 'Too many sign-in attempts. Please try again in '.$seconds.' seconds.';
+
+        return response()->json([
+            'message' => $message,
+            'errors' => ['email' => [$message]],
+        ], 429, [
+            'Retry-After' => (string) $seconds,
+            'X-RateLimit-Remaining' => '0',
+        ]);
     }
     public function register(Request $request, PortalController $portal): JsonResponse
     {

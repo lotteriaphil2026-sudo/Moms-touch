@@ -10,8 +10,8 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         RateLimiter::for('portal-login', fn (Request $request) => [
-            Limit::perMinute(30)->by('portal-ip:'.$request->ip()),
-            Limit::perMinute(5)->by('portal-login:'.strtolower((string) $request->input('email')).'|'.$request->ip()),
+            Limit::perMinute(30)->by('portal-login-ip:'.sha1((string) $request->ip())),
+            Limit::perMinute(5)->by('portal-login-account:'.sha1(strtolower(trim((string) $request->input('email'))))),
         ]);
     }
 }

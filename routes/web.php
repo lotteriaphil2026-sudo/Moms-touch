@@ -85,7 +85,7 @@ Route::prefix('portal')->middleware(EnsureVisitorVerified::class)->group(functio
         Route::get('/google-onboarding', [GoogleAuthController::class, 'onboarding'])->middleware('throttle:10,1');
         Route::post('/google-register', [GoogleAuthController::class, 'register'])->middleware('throttle:5,1');
     });
-    Route::post('/login', [AuthController::class, 'login'])->middleware(['guest', 'throttle:portal-login']);
+    Route::post('/login', [AuthController::class, 'login'])->middleware('guest');
     Route::post('/register', [AuthController::class, 'register'])->middleware(['guest', 'throttle:5,1']);
     Route::post('/forgot-password', [AuthController::class, 'forgot'])->middleware(['guest', 'throttle:5,1']);
     Route::middleware('auth')->group(function () {
