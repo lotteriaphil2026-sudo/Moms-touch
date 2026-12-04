@@ -34,7 +34,9 @@ class VisitorVerificationTest extends TestCase
         $this->get('/')
             ->assertOk()
             ->assertDontSee('id="visitor-verification"', false)
-            ->assertDontSee('challenges.cloudflare.com');
+            ->assertDontSee('challenges.cloudflare.com')
+            ->assertSee('/assets/legacy/app.js?v=', false)
+            ->assertSee('/assets/legacy/admin.js?v=', false);
     }
 
     public function test_new_ip_must_verify_before_the_splash_and_verified_ip_is_remembered(): void

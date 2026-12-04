@@ -68,6 +68,6 @@
 <script src="{{ $assetManifest['visitor-verification.js'] }}"></script>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 @endif
-<script src="{{ $legacyAssets['investment-plans.js'] }}" defer></script><script src="{{ $legacyAssets['franchising.js'] }}" defer></script><script src="{{ $legacyAssets['account-workflows.js'] }}" defer></script><script src="{{ $legacyAssets['admin.js'] }}" defer></script><script src="{{ $legacyAssets['install-popup.js'] }}" defer></script><script src="{{ $legacyAssets['deposit-receipt.js'] }}" defer></script><script src="{{ $legacyAssets['app.js'] }}" defer></script><script src="{{ $legacyAssets['push-notifications.js'] }}" defer></script>
+<script src="{{ $assetManifest['investment-plans.js'] }}" defer></script><script src="{{ $assetManifest['franchising.js'] }}" defer></script><script src="{{ $assetManifest['account-workflows.js'] }}" defer></script><script src="{{ $assetManifest['admin.js'] }}" defer></script><script src="{{ $assetManifest['install-popup.js'] }}" defer></script><script src="{{ $assetManifest['deposit-receipt.js'] }}" defer></script><script src="{{ $assetManifest['app.js'] }}" defer></script><script src="{{ $assetManifest['push-notifications.js'] }}" defer></script>
 </body>
 </html>
