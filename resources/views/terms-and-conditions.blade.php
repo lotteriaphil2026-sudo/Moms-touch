@@ -20,7 +20,12 @@
         .terms-back { display: inline-block; margin-bottom: 18px; color: #343b48; text-decoration: none; font-weight: 700; }
         @media (max-width: 640px) {
             .terms-page { width: calc(100% - 20px); margin-top: 10px; }
-            .terms-card { padding: 20px 16px; border-radius: 14px; }
+            .terms-card { padding: 20px 16px; border-radius: 14px; overflow-wrap: anywhere; }
+            .terms-card h1 { font-size: 28px; line-height: 1.15; }
+            .terms-card h2 { margin-top: 28px; line-height: 1.25; }
+            .terms-card p, .terms-card li { font-size: 14px; line-height: 1.65; }
+            .terms-card table { display: block; width: 100%; table-layout: fixed; overflow-x: hidden; white-space: normal; }
+            .terms-card th, .terms-card td { padding: 7px 5px; font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
         }
     </style>
 </head>
