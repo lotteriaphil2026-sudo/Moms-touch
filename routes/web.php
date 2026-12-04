@@ -3,8 +3,45 @@ use App\Http\Controllers\{AdminBackupController, AdminController, AuthController
 use App\Http\Middleware\{EnsureAdministrator, EnsureVisitorVerified};
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
+use League\CommonMark\GithubFlavoredMarkdownConverter;
 
 Route::get('/', [VisitorVerificationController::class, 'show'])->name('home');
+Route::get('/privacy-policy', function () {
+    $path = base_path('Moms_Touch_PH_Website_Privacy_Policy.md');
+    abort_unless(is_file($path), 404);
+
+    $markdown = file_get_contents($path);
+    if ($markdown === false) {
+        throw new \RuntimeException('The privacy policy could not be read.');
+    }
+
+    $converter = new GithubFlavoredMarkdownConverter([
+        'html_input' => 'escape',
+        'allow_unsafe_links' => false,
+    ]);
+
+    return response()->view('privacy-policy', [
+        'content' => $converter->convert($markdown)->getContent(),
+    ]);
+})->name('privacy-policy');
+Route::get('/terms-and-conditions', function () {
+    $path = base_path('Moms_Touch_PH_Website_Terms_and_Conditions.md');
+    abort_unless(is_file($path), 404);
+
+    $markdown = file_get_contents($path);
+    if ($markdown === false) {
+        throw new \RuntimeException('The terms and conditions could not be read.');
+    }
+
+    $converter = new GithubFlavoredMarkdownConverter([
+        'html_input' => 'escape',
+        'allow_unsafe_links' => false,
+    ]);
+
+    return response()->view('terms-and-conditions', [
+        'content' => $converter->convert($markdown)->getContent(),
+    ]);
+})->name('terms-and-conditions');
 Route::get('/login', fn () => redirect('/#/login'))->name('login');
 Route::get('/register', function (\Illuminate\Http\Request $request) {
     $referralCode = trim((string) $request->query('ref'));

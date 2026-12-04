@@ -7,6 +7,20 @@ use Tests\TestCase;
 class ProductionReadinessTest extends TestCase
 {
     use RefreshDatabase;
+    public function test_privacy_policy_page_is_available(): void
+    {
+        $this->get('/privacy-policy')
+            ->assertOk()
+            ->assertSee('Mom’s Touch PH Website Privacy Policy', false)
+            ->assertSee('official@momstouchph.com', false);
+    }
+    public function test_terms_and_conditions_page_is_available(): void
+    {
+        $this->get('/terms-and-conditions')
+            ->assertOk()
+            ->assertSee('Mom’s Touch PH Website Terms and Conditions', false)
+            ->assertSee('official@momstouchph.com', false);
+    }
     public function test_registration_is_closed_until_explicitly_enabled(): void
     {
         config(['portal.registration_enabled' => false]);
