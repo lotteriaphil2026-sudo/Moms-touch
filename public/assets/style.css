@@ -982,7 +982,7 @@ body.splash-login-entering .auth-form-wrap{animation:splash-login-form-in 300ms 
 .topbar>*{position:relative;z-index:1}
 .member-dashboard .page-heading .eyebrow{color:#527451}
 .member-dashboard .page-heading .eyebrow:before{content:'✦';margin-right:7px;color:#b84d47;font-size:12px}
-.member-dashboard .summary-grid>.wallet-card{background:linear-gradient(135deg,#244b3a 0%,#19372e 64%,#294b39 100%)}
+.member-dashboard .summary-grid>.wallet-card{background-color:#170d0e;background-image:linear-gradient(90deg,rgba(13,13,12,.28),rgba(13,13,12,.08) 58%,transparent 82%),url('/Background.png');background-size:100% 100%,auto 100%;background-position:center,right center;background-repeat:no-repeat}
 .bottom-nav{border-top-color:#dfe8df;background:linear-gradient(180deg,#fffdf8,#fff)}
 .bottom-nav:before{content:'';position:absolute;top:-4px;left:0;right:0;height:7px;pointer-events:none;background:radial-gradient(circle at 8% 4px,#c44e48 0 2px,transparent 3px),radial-gradient(circle at 25% 4px,#e6b24e 0 2px,transparent 3px),radial-gradient(circle at 42% 4px,#4c8059 0 2px,transparent 3px),radial-gradient(circle at 59% 4px,#c44e48 0 2px,transparent 3px),radial-gradient(circle at 76% 4px,#e6b24e 0 2px,transparent 3px),radial-gradient(circle at 93% 4px,#4c8059 0 2px,transparent 3px)}
 .bottom-nav a{color:#7d8b7e}
