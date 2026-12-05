@@ -969,3 +969,22 @@ body.splash-login-entering .auth-form-wrap{animation:splash-login-form-in 300ms 
  .auth-login .auth-content .field{margin-bottom:13px}
  .auth-login .auth-alternate{margin-top:15px}
 }
+
+.sidebar{border-right-color:#e5ebe3;background:linear-gradient(180deg,#fffdf8,#fff 36%)}
+.sidebar:before{content:'';position:absolute;top:0;left:0;right:0;height:19px;pointer-events:none;background:radial-gradient(circle at 8% 8px,#c44e48 0 3px,transparent 4px),radial-gradient(circle at 25% 12px,#e6b24e 0 3px,transparent 4px),radial-gradient(circle at 43% 8px,#4c8059 0 3px,transparent 4px),radial-gradient(circle at 61% 12px,#c44e48 0 3px,transparent 4px),radial-gradient(circle at 79% 8px,#e6b24e 0 3px,transparent 4px),radial-gradient(circle at 96% 12px,#4c8059 0 3px,transparent 4px),linear-gradient(176deg,transparent 0 8px,#638168 8px 9px,transparent 10px)}
+.sidebar .side-nav a.active{background:linear-gradient(90deg,#edf5ed,#fff4df);box-shadow:inset 3px 0 #b84d47;color:#365a40}
+.sidebar .side-nav a.active svg{color:#b84d47}
+.sidebar .nav-count{background:#b84d47}
+.sidebar .care-card{border-color:#e6eadf;background:linear-gradient(145deg,#f6f8f1,#fff9ed)}
+.sidebar .care-icon{background:#fff;color:#4e7a54}
+.topbar{position:relative;isolation:isolate;border-bottom-color:#e5ebe3;background:#fffdf9}
+.topbar:before{content:'';position:absolute;z-index:0;top:0;left:0;right:0;height:13px;pointer-events:none;background:radial-gradient(circle at 7% 8px,#c44e48 0 3px,transparent 4px),radial-gradient(circle at 20% 11px,#e6b24e 0 3px,transparent 4px),radial-gradient(circle at 34% 8px,#4c8059 0 3px,transparent 4px),radial-gradient(circle at 48% 11px,#c44e48 0 3px,transparent 4px),radial-gradient(circle at 62% 8px,#e6b24e 0 3px,transparent 4px),radial-gradient(circle at 76% 11px,#4c8059 0 3px,transparent 4px),radial-gradient(circle at 90% 8px,#c44e48 0 3px,transparent 4px),linear-gradient(176deg,transparent 0 8px,#638168 8px 9px,transparent 10px)}
+.topbar>*{position:relative;z-index:1}
+.member-dashboard .page-heading .eyebrow{color:#527451}
+.member-dashboard .page-heading .eyebrow:before{content:'✦';margin-right:7px;color:#b84d47;font-size:12px}
+.member-dashboard .summary-grid>.wallet-card{background:linear-gradient(135deg,#244b3a 0%,#19372e 64%,#294b39 100%)}
+.bottom-nav{border-top-color:#dfe8df;background:linear-gradient(180deg,#fffdf8,#fff)}
+.bottom-nav:before{content:'';position:absolute;top:-4px;left:0;right:0;height:7px;pointer-events:none;background:radial-gradient(circle at 8% 4px,#c44e48 0 2px,transparent 3px),radial-gradient(circle at 25% 4px,#e6b24e 0 2px,transparent 3px),radial-gradient(circle at 42% 4px,#4c8059 0 2px,transparent 3px),radial-gradient(circle at 59% 4px,#c44e48 0 2px,transparent 3px),radial-gradient(circle at 76% 4px,#e6b24e 0 2px,transparent 3px),radial-gradient(circle at 93% 4px,#4c8059 0 2px,transparent 3px)}
+.bottom-nav a{color:#7d8b7e}
+.bottom-nav a.active{position:relative;background:#edf5ed;color:#356a46}
+.bottom-nav a.active:after{content:'';position:absolute;top:-11px;width:18px;height:2px;border-radius:0 0 2px 2px;background:#b84d47}
