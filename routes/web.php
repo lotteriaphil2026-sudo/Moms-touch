@@ -1,6 +1,6 @@
 <?php
-use App\Http\Controllers\{AdminBackupController, AdminController, AdminMfaController, AuthController, FranchiseApplicationController, GoogleAuthController, KoreaRaffleController, PortalController, PromotionController, PushSubscriptionController, VisitorVerificationController, WithdrawalAccountController};
-use App\Http\Middleware\{EnsureAdminMfa, EnsureAdministrator, EnsureVisitorVerified};
+use App\Http\Controllers\{AdminBackupController, AdminController, AuthController, FranchiseApplicationController, GoogleAuthController, KoreaRaffleController, PortalController, PromotionController, PushSubscriptionController, VisitorVerificationController, WithdrawalAccountController};
+use App\Http\Middleware\{EnsureAdministrator, EnsureVisitorVerified};
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 use League\CommonMark\GithubFlavoredMarkdownConverter;
@@ -88,11 +88,7 @@ Route::prefix('portal')->middleware(EnsureVisitorVerified::class)->group(functio
     Route::post('/login', [AuthController::class, 'login'])->middleware('guest');
     Route::post('/register', [AuthController::class, 'register'])->middleware(['guest', 'throttle:5,1']);
     Route::post('/forgot-password', [AuthController::class, 'forgot'])->middleware(['guest', 'throttle:5,1']);
-    Route::middleware(['auth', EnsureAdminMfa::class])->group(function () {
-        Route::prefix('admin/mfa')->middleware('throttle:10,1')->group(function () {
-            Route::get('/setup', [AdminMfaController::class, 'setup']);
-            Route::post('/verify', [AdminMfaController::class, 'verify']);
-        });
+    Route::middleware('auth')->group(function () {
         Route::post('/presence', [PortalController::class, 'presence'])->middleware('throttle:120,1');
         Route::post('/home-screen/mark-added', [PortalController::class, 'markHomeScreenAdded'])->middleware('throttle:20,1');
         Route::post('/promotions/home-screen-bonus/claim', [PromotionController::class, 'claimHomeScreenBonus'])->middleware('throttle:3,1');

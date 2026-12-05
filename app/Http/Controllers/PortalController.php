@@ -14,15 +14,6 @@ class PortalController extends Controller
         if (!$user) {
             return response()->json(['csrf' => csrf_token(), 'user' => null, 'wallet' => ['balance' => 0, 'held' => 0, 'invested' => 0, 'earnings' => 0, 'referral_earnings' => 0, 'daily_earnings' => 0, 'unread_notifications' => 0], 'investments' => [], 'transactions' => [], 'wallet_requests' => [], 'withdrawal_accounts' => [], 'franchise_applications' => [], 'certificates' => []]);
         }
-        if ($user->is_admin && (int) $request->session()->get('admin_mfa_verified_for') !== $user->id) {
-            return response()->json([
-                'csrf' => csrf_token(),
-                'user' => null,
-                'admin_mfa_required' => true,
-                'admin_mfa_setup_required' => ! $user->two_factor_confirmed_at,
-            ]);
-        }
-
         return response()->json($this->payloadForUser($user));
     }
     public function presence(Request $request): JsonResponse

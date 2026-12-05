@@ -270,10 +270,6 @@ for (const key of ['mt-preview', 'mt-admin-preview']) {
 }
 let state = seed();
 (_state$franchise_appl = (_state = state).franchise_applications) !== null && _state$franchise_appl !== void 0 ? _state$franchise_appl : _state.franchise_applications = [];
-let adminMfaSetupRequired = false,
-  adminMfaSetup = null,
-  adminMfaRecoveryCodes = null,
-  adminMfaSetupError = '';
 let splashLoginPending = false,
   splashPortalReady = false,
   splashVideoEnded = false,
@@ -319,7 +315,7 @@ const depositBankLogos = {
 const nav = [['dashboard', 'grid', 'Overview'], ['wallet', 'wallet', 'My wallet'], ['investments', 'trend', 'Investments'], ['events', 'events', 'Events & Promotions'], ['franchising', 'store', 'Franchising'], ['menu', 'burger', 'Our menu'], ['account', 'user', 'My account']];
 function route() {
   let p = location.hash.replace('#/', '').split('?')[0];
-  return [...nav.map(n => n[0]), 'login', 'register', 'forgot', 'google-onboarding', 'admin-mfa', 'admin'].includes(p) ? p : 'login';
+  return [...nav.map(n => n[0]), 'login', 'register', 'forgot', 'google-onboarding', 'admin'].includes(p) ? p : 'login';
 }
 function showPortalLoader(minimumMs = 0) {
   const loader = $('#portal-loader');
@@ -834,16 +830,8 @@ function account() {
   const pushPanel = `<section class="profile-panel" id="phone-push-panel" style="margin-top:20px"><h3>Phone notifications</h3><p>Get alerts for interest credits, deposits, withdrawals, investments, and up to two Korea raffle reminders daily while the promotion is active (10:00 AM and 6:00 PM Philippine time). Alerts may appear on your lock screen; you can turn them off here or in your device settings.</p><p>On iPhone or iPad, allow badges for Mom’s Touch in Settings → Notifications to show a number on the Home Screen icon.</p><p id="phone-push-status" class="muted" role="status" aria-live="polite">Checking this device…</p><button id="phone-push-button" class="btn btn-outline" type="button" data-push-action="enable">Enable on this device</button></section>`;
   return markup.replace('<div class="rate-note" style="margin-top:20px">', pushPanel + '<div class="rate-note" style="margin-top:20px">');
 }
-function adminMfaPageMarkup() {
-  if (Array.isArray(adminMfaRecoveryCodes)) return `<div class="auth-page"><section class="auth-form-wrap"><div class="auth-content"><div class="eyebrow">ADMINISTRATOR SECURITY</div><h1>Save your recovery codes.</h1><p>Each code works once if you lose access to your authenticator. Store them somewhere private, not on this device.</p><ul>${adminMfaRecoveryCodes.map(code => `<li><code>${esc(code)}</code></li>`).join('')}</ul><button class="btn btn-dark" type="button" data-action="admin-mfa-complete">I saved these codes</button></div></section></div>`;
-  const setup = adminMfaSetupRequired,
-    ready = Boolean(adminMfaSetup === null || adminMfaSetup === void 0 ? void 0 : adminMfaSetup.secret);
-  const instructions = setup ? `<p>Add an account in your authenticator app using this setup key:</p><p><code class="admin-mfa-secret">${ready ? esc(adminMfaSetup.secret) : 'Preparing your secure setup key…'}</code></p><p>Choose time-based one-time passwords (TOTP), then enter the current six-digit code below.</p>` : '<p>Enter the current six-digit code from your authenticator app, or an unused recovery code.</p>';
-  return `<div class="auth-page"><section class="auth-form-wrap"><div class="auth-content"><div class="eyebrow">ADMINISTRATOR SECURITY</div><h1>${setup ? 'Set up two-factor sign-in.' : 'Verify your sign-in.'}</h1>${instructions}${adminMfaSetupError ? `<div class="form-error" role="status">${esc(adminMfaSetupError)} <button type="button" data-action="admin-mfa-retry">Try again</button></div>` : ''}<form id="auth-form" data-kind="admin-mfa"><div class="field"><label for="admin-mfa-code">${setup ? 'Authenticator code' : 'Authenticator or recovery code'}</label><input id="admin-mfa-code" name="code" type="text" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="20" required></div><div class="form-message" role="status"></div><button class="btn btn-dark" type="submit" ${setup && !ready ? 'disabled' : ''}>${setup ? 'Confirm and enable' : 'Verify and continue'} ${I('arrow')}</button></form><button class="btn-link" type="button" data-action="admin-mfa-signout">Sign out</button></div></section></div>`;
-}
 function authPage(page) {
   var _window$PORTAL_CONFIG5, _window$PORTAL_CONFIG6, _window$PORTAL_CONFIG7, _window$PORTAL_CONFIG8;
-  if (page === 'admin-mfa') return adminMfaPageMarkup();
   const googleSignup = page === 'google-onboarding',
     register = page === 'register' || googleSignup,
     forgot = page === 'forgot';
@@ -895,7 +883,7 @@ function showGoogleLoginPrompt(page) {
 }
 function render() {
   let p = route();
-  const auth = ['login', 'register', 'forgot', 'google-onboarding', 'admin-mfa'];
+  const auth = ['login', 'register', 'forgot', 'google-onboarding'];
   if (!location.hash) {
     history.replaceState(null, '', '#/login');
     p = 'login';
@@ -930,7 +918,6 @@ function render() {
     register: 'Join the Club',
     forgot: 'Password Reset',
     'google-onboarding': 'Join the Club',
-    'admin-mfa': 'Administrator verification',
     admin: 'Administration'
   }[p]} — Mom’s Touch`;
   $('#app').innerHTML = auth.includes(p) ? authPage(p) : p === 'admin' ? adminShell(adminPage()) : shell({
@@ -965,22 +952,6 @@ function render() {
   if (googleOnboardingError) {
     toast(googleOnboardingError);
     googleOnboardingError = null;
-  }
-}
-async function beginAdminMfa(response) {
-  adminMfaSetupRequired = response.admin_mfa_setup_required === true;
-  adminMfaSetup = null;
-  adminMfaRecoveryCodes = null;
-  adminMfaSetupError = '';
-  state = seed();
-  history.replaceState(null, '', '#/admin-mfa');
-  if (adminMfaSetupRequired) {
-    try {
-      adminMfaSetup = await api('admin/mfa/setup');
-      adminMfaSetupRequired = adminMfaSetup.setup_required === true;
-    } catch (error) {
-      adminMfaSetupError = error.message;
-    }
   }
 }
 function toast(message) {
@@ -1562,42 +1533,6 @@ document.addEventListener('click', async e => {
     el.setAttribute('aria-label', inp.type === 'password' ? 'Show password' : 'Hide password');
     return;
   }
-  if (action === 'admin-mfa-complete') {
-    try {
-      state = await api('state');
-      adminMfaRecoveryCodes = null;
-      render();
-      go('admin');
-      toast('Administrator verification complete.');
-    } catch (error) {
-      toast(error.message);
-    }
-    return;
-  }
-  if (action === 'admin-mfa-signout') {
-    try {
-      await api('logout', 'POST');
-      state = seed();
-      adminMfaSetupRequired = false;
-      adminMfaSetup = null;
-      adminMfaRecoveryCodes = null;
-      adminMfaSetupError = '';
-      go('login');
-    } catch (error) {
-      toast(error.message);
-    }
-    return;
-  }
-  if (action === 'admin-mfa-retry') {
-    try {
-      adminMfaSetup = await api('admin/mfa/setup');
-      adminMfaSetupError = '';
-    } catch (error) {
-      adminMfaSetupError = error.message;
-    }
-    render();
-    return;
-  }
   if (action === 'logout') {
     franchiseSuccessReference = null;
     try {
@@ -1756,28 +1691,7 @@ document.addEventListener('submit', async e => {
     if (form.id === 'auth-form') {
       if (!native) throw new Error('Sign-in is temporarily unavailable. Please check back soon.');
       const kind = form.dataset.kind;
-      if (kind === 'admin-mfa') {
-        const code = String(data.code || '').trim();
-        const verification = /^\d{6}$/.test(code) ? {
-          code
-        } : {
-          recovery_code: code
-        };
-        const result = await api('admin/mfa/verify', 'POST', verification);
-        if (Array.isArray(result.recovery_codes)) {
-          adminMfaRecoveryCodes = result.recovery_codes;
-          adminMfaSetup = null;
-          adminMfaSetupRequired = false;
-          render();
-          return;
-        }
-        adminMfaSetup = null;
-        adminMfaRecoveryCodes = null;
-        adminMfaSetupError = '';
-        state = await api('state');
-        go('admin');
-        toast('Administrator verification complete.');
-      } else if (kind === 'forgot') {
+      if (kind === 'forgot') {
         await api('forgot-password', 'POST', {
           email: data.email
         });
@@ -1787,11 +1701,6 @@ document.addEventListener('submit', async e => {
         const isNewSignup = kind === 'register' || kind === 'google-register',
           endpoint = kind === 'register' ? 'register' : kind === 'google-register' ? 'google-register' : 'login';
         const result = await api(endpoint, 'POST', data);
-        if (result.admin_mfa_required) {
-          await beginAdminMfa(result);
-          render();
-          return;
-        }
         state = result;
         if (state.user) startPresenceHeartbeat();
         googleOnboardingProfile = null;
@@ -1867,7 +1776,6 @@ async function init() {
   if (native) {
     try {
       state = await api('state');
-      if (state.admin_mfa_required) await beginAdminMfa(state);
       if (state.user) startPresenceHeartbeat();
     } catch {
       state = seed();

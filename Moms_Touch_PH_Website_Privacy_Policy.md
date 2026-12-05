@@ -29,8 +29,6 @@ We use your contact details to send password resets, account notices, and update
 
 Staff may access information needed for their assigned work. For example, a staff member checking a deposit may review its payment reference and receipt. Banks and payment providers may receive the information needed to verify or complete a payment. Hosting, communications, and technical support providers may process information on our behalf. We may also disclose specific records to authorities when required by law.
 
-Administrator accounts use authenticator-app verification. The secret is encrypted, and recovery codes are stored as one-way hashes; staff cannot retrieve saved recovery codes.
-
 ## 4. Cookies and session limits
 
 Cookies are small files stored by your browser. The following limits apply to these features when enabled.

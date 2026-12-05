@@ -151,31 +151,6 @@ Artisan::command('portal:prune-deposit-receipts', function () {
 })->purpose('Delete private receipt uploads 90 days after deposit request resolution');
 Schedule::command('portal:prune-deposit-receipts')->daily()->withoutOverlapping();
 
-Artisan::command('portal:admin-reset-mfa {email}', function () {
-    $email = strtolower(trim((string) $this->argument('email')));
-    $admin = User::query()->where('email', $email)->where('is_admin', true)->first();
-    if (! $admin) {
-        $this->error('No administrator account was found for that email.');
-
-        return 1;
-    }
-
-    $admin->forceFill([
-        'two_factor_secret' => null,
-        'two_factor_recovery_codes' => null,
-        'two_factor_confirmed_at' => null,
-        'two_factor_last_counter' => null,
-    ])->save();
-
-    if (config('session.driver') === 'database') {
-        DB::table(config('session.table', 'sessions'))->where('user_id', $admin->id)->delete();
-    }
-
-    $this->info('Administrator MFA has been reset. The next sign-in must enroll a new authenticator.');
-
-    return 0;
-})->purpose('Reset an administrator authenticator after verifying their identity out of band');
-
 Artisan::command('portal:create-admin {email?} {--name=}', function () {
     $email = strtolower(trim($this->argument('email') ?: $this->ask('Admin email address')));
     $name = trim($this->option('name') ?: $this->ask('Admin full name'));

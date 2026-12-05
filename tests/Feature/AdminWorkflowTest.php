@@ -122,8 +122,9 @@ class AdminWorkflowTest extends TestCase
  }
  public function test_admin_sign_in_returns_the_server_assigned_role(): void {
   $admin=$this->member(true);
-  $this->postJson('/portal/login',['email'=>$admin->email,'password'=>'password','is_admin'=>false])->assertOk()->assertJsonPath('admin_mfa_required',true)->assertJsonPath('admin_mfa_setup_required',true)->assertJsonMissingPath('user.password');
-  $this->getJson('/portal/admin/overview')->assertForbidden();
+  $this->postJson('/portal/login',['email'=>$admin->email,'password'=>'password','is_admin'=>false])
+   ->assertOk()->assertJsonPath('user.is_admin',true)->assertJsonMissingPath('admin_mfa_required')->assertJsonMissingPath('user.password');
+  $this->getJson('/portal/admin/overview')->assertOk();
  }
  public function test_members_see_only_their_own_wallet_requests_and_cannot_choose_another_owner(): void {
   $first=$this->member();$second=$this->member();$this->walletRequest($first,'deposit','5000');$this->actingAs($second);

@@ -41,13 +41,6 @@ class AuthController extends Controller
         $user = $request->user();
         $request->session()->regenerate();
         $request->session()->put('authenticated_at', now()->timestamp);
-        if ($user instanceof User && $user->is_admin) {
-            return response()->json([
-                'admin_mfa_required' => true,
-                'admin_mfa_setup_required' => ! $user->two_factor_confirmed_at,
-                'csrf' => csrf_token(),
-            ]);
-        }
         if ($user instanceof User && !$user->is_admin) {
             app(MemberSignInRecorder::class)->record($request, $user);
         }
