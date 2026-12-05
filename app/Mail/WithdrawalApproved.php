@@ -34,8 +34,8 @@ class WithdrawalApproved extends Mailable
         $netCents = $grossCents - $feeCents;
         $accountNumber = (string) $this->request->withdrawal_account_number;
         $digits = preg_replace('/\D+/', '', $accountNumber);
-        $lastFour = strlen((string) $digits) >= 4 ? substr((string) $digits, -4) : $digits;
-        $maskedNumber = $lastFour !== '' ? '•••• '.$lastFour : 'Not provided';
+        $lastThree = $digits !== '' ? substr((string) $digits, -3) : '';
+        $maskedNumber = $lastThree !== '' ? '********'.$lastThree : 'Not provided';
 
         return new Content(
             view: 'emails.withdrawal-approved',

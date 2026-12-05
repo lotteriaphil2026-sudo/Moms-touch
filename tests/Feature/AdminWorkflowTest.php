@@ -180,9 +180,16 @@ class AdminWorkflowTest extends TestCase
   Mail::fake();
   $u=$this->member(false,'10000');$admin=$this->member(true);$r=$this->walletRequest($u,'withdraw','1000.50');$this->actingAs($admin);$this->review($r)->assertOk();$this->review($r)->assertOk();
   $w=Wallet::where('user_id',$u->id)->first();$this->assertSame(899950,$w->balance_cents);$this->assertSame(0,$w->held_cents);$this->assertDatabaseCount('wallet_transactions',2);$this->assertDatabaseCount('admin_actions',1);
-  Mail::assertSent(WithdrawalApproved::class, fn (WithdrawalApproved $mail) => $mail->hasTo($u->email)
-   && $mail->request->amount_cents===100050
-   && $mail->request->status==='approved');
+  $emailHtml='';
+  Mail::assertSent(WithdrawalApproved::class, function (WithdrawalApproved $mail) use ($u, &$emailHtml) {
+   $emailHtml=$mail->render();
+   return $mail->hasTo($u->email)
+    && $mail->request->amount_cents===100050
+    && $mail->request->status==='approved';
+  });
+  $this->assertStringContainsString('Transaction confirmation',$emailHtml);
+  $this->assertStringContainsString('********890',$emailHtml);
+  $this->assertStringContainsString('alt="Mom’s Touch"',$emailHtml);
  }
  public function test_rejection_refunds_a_hold_once_and_never_credits_a_rejected_deposit(): void {
   $u=$this->member(false,'10000');$admin=$this->member(true);$w=$this->walletRequest($u,'withdraw','1000');$d=$this->walletRequest($u,'deposit','5000');$this->actingAs($admin);

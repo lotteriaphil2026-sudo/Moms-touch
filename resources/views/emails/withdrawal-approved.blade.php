@@ -11,8 +11,7 @@
         <table role="presentation" width="600" cellspacing="0" cellpadding="0" border="0" bgcolor="#ffffff" style="max-width:600px;width:100%;background:#ffffff;border:1px solid #e4e5e7;border-radius:12px;">
             <tr><td height="5" bgcolor="#efb62e" style="height:5px;font-size:0;line-height:0;">&nbsp;</td></tr>
             <tr><td align="center" style="padding:29px 24px 24px;border-bottom:1px solid #ececec;">
-                <div style="font-size:27px;line-height:34px;font-weight:800;color:#222;">MOM&#8217;S TOUCH<span style="color:#d99b13;">.</span></div>
-                <div style="font-size:10px;line-height:18px;letter-spacing:2.5px;color:#777;">MEMBER SERVICES</div>
+                <img src="{{ $message->embed(public_path('assets/brand.webp')) }}" alt="Mom’s Touch" width="280" style="display:block;width:100%;max-width:280px;height:auto;border:0;">
             </td></tr>
             <tr><td align="center" style="padding:30px 22px 22px;">
                 <div style="width:54px;height:54px;line-height:54px;margin:auto;border-radius:50%;background:#edf6ef;color:#28734b;font-size:29px;font-weight:bold;">&#10003;</div>
@@ -29,12 +28,12 @@
             </td></tr>
             <tr><td style="padding:0 26px 22px;font-size:14px;line-height:23px;">
                 <p style="margin:0 0 10px;">Dear <strong>{{ $memberName }},</strong></p>
-                <p style="margin:0;color:#505050;">We are pleased to confirm that your withdrawal request has been approved. The net amount of &#8369;{{ number_format($netCents / 100, 2) }} has been sent to your registered {{ $accountProvider }} {{ strtolower($accountType) }} after deducting the 5% withdrawal fee.</p>
+                <p style="margin:0;color:#505050;">We are pleased to confirm that your withdrawal request has been approved and the net amount of &#8369;{{ number_format($netCents / 100, 2) }} has been sent to your registered {{ $accountProvider }} after deducting the 5% withdrawal fee. Please review your transaction details below.</p>
             </td></tr>
             <tr><td style="padding:0 24px 24px;">
-                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #e5e5e5;border-radius:8px;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="table-layout:fixed;border:1px solid #e5e5e5;border-radius:8px;">
                     <tr><td colspan="2" bgcolor="#f7f7f7" style="padding:14px;font-size:13px;font-weight:bold;border-radius:8px 8px 0 0;">TRANSACTION DETAILS</td></tr>
-                    <tr><td style="padding:13px 12px;font-size:12px;color:#6b6b6b;border-bottom:1px solid #eee;">Member name</td><td align="right" style="padding:13px 12px;font-size:13px;font-weight:bold;border-bottom:1px solid #eee;">{{ $memberName }}</td></tr>
+                    <tr><td width="42%" style="padding:13px 12px;font-size:12px;color:#6b6b6b;border-bottom:1px solid #eee;">Member name</td><td align="right" style="padding:13px 12px;font-size:13px;font-weight:bold;border-bottom:1px solid #eee;">{{ $memberName }}</td></tr>
                     <tr><td style="padding:13px 12px;font-size:12px;color:#6b6b6b;border-bottom:1px solid #eee;">Email address</td><td align="right" style="padding:13px 12px;font-size:12px;word-break:break-all;border-bottom:1px solid #eee;">{{ $memberEmail }}</td></tr>
                     <tr><td style="padding:13px 12px;font-size:12px;color:#6b6b6b;border-bottom:1px solid #eee;">Date submitted</td><td align="right" style="padding:13px 12px;font-size:13px;border-bottom:1px solid #eee;">{{ $submittedAt->format('M j, Y') }}<br>{{ $submittedAt->format('g:i A') }}</td></tr>
                     <tr><td style="padding:13px 12px;font-size:12px;color:#6b6b6b;border-bottom:1px solid #eee;">Withdrawal method</td><td align="right" style="padding:13px 12px;font-size:13px;border-bottom:1px solid #eee;">{{ $accountProvider }} {{ $accountType }}</td></tr>
@@ -47,6 +46,14 @@
                     <tr><td colspan="2" style="border-top:1px solid #eee;padding:13px 12px;">
                         <div style="font-size:12px;color:#6b6b6b;margin-bottom:6px;">Transaction reference</div>
                         <div style="font-size:12px;line-height:18px;word-break:break-all;color:#333;">{{ $reference }}</div>
+                    </td></tr>
+                </table>
+            </td></tr>
+            <tr><td style="padding:0 24px 23px;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f7f7f7" style="background:#f7f7f7;border-left:3px solid #e6b33a;">
+                    <tr><td style="padding:13px 14px;font-size:13px;line-height:21px;color:#555;">
+                        <strong style="color:#333;">Transaction confirmation</strong><br>
+                        Please check your registered {{ $accountProvider }} account for the incoming funds and retain your transaction reference for future inquiries.
                     </td></tr>
                 </table>
             </td></tr>
