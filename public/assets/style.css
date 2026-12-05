@@ -239,12 +239,13 @@
 .portal-loader{position:fixed;inset:0;z-index:2000;display:grid;place-items:center;overflow:hidden;background:#fff;opacity:1;transition:opacity .28s ease}
 .portal-loader[hidden]{display:none}
 .portal-loader.is-hiding{opacity:0;pointer-events:none}
-.portal-loader-content{position:relative;width:90vw;max-width:480px;aspect-ratio:16/9;background:#fff}
+.portal-loader-content{position:relative;width:min(92vw,480px);aspect-ratio:16/9;background:#fff}
 .portal-loader video,.portal-loader-fallback{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;border:0;box-shadow:none}
 .portal-loader video{display:block;background:#fff}
 .portal-loader-fallback{display:none}
 .portal-loader.video-fallback video{display:none}
 .portal-loader.video-fallback .portal-loader-fallback{display:block}
+@media(max-width:680px){.portal-loader-content{width:100vw;height:100dvh;max-width:none;aspect-ratio:auto}.portal-loader video{object-fit:cover}.portal-loader-fallback{object-fit:contain}}
 @media(prefers-reduced-motion:reduce){.portal-loader{transition:none}}
  .notification-list{max-height:420px;overflow-y:auto;margin:4px 0 14px}
 .notification-amount{font-size:11px;font-weight:800;color:#8a6a2d;margin-top:7px}
