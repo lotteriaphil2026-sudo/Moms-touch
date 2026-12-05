@@ -326,10 +326,38 @@ function showPortalLoader(minimumMs = 0) {
   loader.hidden = false;
   loader.setAttribute('aria-hidden', 'false');
   loader.classList.remove('is-hiding');
-  const video = loader.querySelector('video');
+  document.documentElement.classList.add('portal-splash-active');
+  document.body.classList.add('portal-splash-active');
+  const video = loader.querySelector('.portal-loader-foreground');
+  const background = loader.querySelector('.portal-loader-background');
+  if (background && video && !background.dataset.syncBound) {
+    const alignBackground = () => {
+      if (background.readyState >= 1 && Math.abs(background.currentTime - video.currentTime) > .12) background.currentTime = video.currentTime;
+    };
+    const playBackground = () => {
+      alignBackground();
+      const playback = background.play();
+      if (playback && typeof playback.catch === 'function') playback.catch(error => {
+        background.hidden = true;
+        console.warn('Splash background video could not play.', error);
+      });
+    };
+    video.addEventListener('playing', playBackground);
+    video.addEventListener('timeupdate', alignBackground);
+    video.addEventListener('pause', () => background.pause());
+    video.addEventListener('ended', () => background.pause());
+    background.addEventListener('loadedmetadata', alignBackground);
+    background.addEventListener('error', () => {
+      background.hidden = true;
+      console.warn('Splash background video could not load.', background.error);
+    });
+    background.dataset.syncBound = 'true';
+    if (!video.paused) playBackground();
+  }
   const fallback = error => {
     if (loader.hidden || loader.classList.contains('video-fallback')) return;
     loader.classList.add('video-fallback');
+    background === null || background === void 0 || background.pause();
     console.warn('Splash video could not play; showing fallback.', error);
     clearTimeout(portalLoaderVideoWatchdog);
     portalLoaderVideoWatchdog = null;
@@ -404,6 +432,8 @@ function startSplashLoginTransition(loader) {
     (_loader$querySelector = loader.querySelector('video')) === null || _loader$querySelector === void 0 || _loader$querySelector.pause();
     loader.classList.remove('is-transitioning', 'video-fallback');
     document.body.classList.remove('splash-login-preloaded', 'splash-login-entering');
+    document.documentElement.classList.remove('portal-splash-active');
+    document.body.classList.remove('portal-splash-active');
     portalLoaderMinimumMs = 0;
     portalLoaderStartedAt = null;
     splashTransitionStarted = false;
@@ -442,11 +472,12 @@ function hidePortalLoader(page = route()) {
   loader.setAttribute('aria-hidden', 'true');
   clearTimeout(portalLoaderHideTimer);
   portalLoaderHideTimer = window.setTimeout(() => {
-    var _loader$querySelector2;
     loader.hidden = true;
-    (_loader$querySelector2 = loader.querySelector('video')) === null || _loader$querySelector2 === void 0 || _loader$querySelector2.pause();
+    loader.querySelectorAll('video').forEach(video => video.pause());
+    document.documentElement.classList.remove('portal-splash-active');
+    document.body.classList.remove('portal-splash-active');
     portalLoaderStartedAt = null;
-  }, 280);
+  }, 500);
 }
 function portalLoaderDuration(page) {
   return ['investments', 'wallet', 'events', 'franchising'].includes(page) ? 3000 : 0;

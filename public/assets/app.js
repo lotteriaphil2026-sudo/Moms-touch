@@ -34,11 +34,24 @@ function route(){let p=location.hash.replace('#/','').split('?')[0];return [...n
 function showPortalLoader(minimumMs=0){
  const loader=$('#portal-loader');if(!loader)return;
  if(loader.hidden||loader.classList.contains('is-hiding')||portalLoaderStartedAt===null)portalLoaderStartedAt=performance.now();
- portalLoaderMinimumMs=Math.max(portalLoaderMinimumMs,minimumMs);clearTimeout(portalLoaderHideTimer);loader.hidden=false;loader.setAttribute('aria-hidden','false');loader.classList.remove('is-hiding');
- const video=loader.querySelector('video');
+ portalLoaderMinimumMs=Math.max(portalLoaderMinimumMs,minimumMs);clearTimeout(portalLoaderHideTimer);loader.hidden=false;loader.setAttribute('aria-hidden','false');loader.classList.remove('is-hiding');document.documentElement.classList.add('portal-splash-active');document.body.classList.add('portal-splash-active');
+ const video=loader.querySelector('.portal-loader-foreground');
+ const background=loader.querySelector('.portal-loader-background');
+ if(background&&video&&!background.dataset.syncBound){
+  const alignBackground=()=>{if(background.readyState>=1&&Math.abs(background.currentTime-video.currentTime)>.12)background.currentTime=video.currentTime;};
+  const playBackground=()=>{alignBackground();const playback=background.play();if(playback&&typeof playback.catch==='function')playback.catch(error=>{background.hidden=true;console.warn('Splash background video could not play.',error);});};
+  video.addEventListener('playing',playBackground);
+  video.addEventListener('timeupdate',alignBackground);
+  video.addEventListener('pause',()=>background.pause());
+  video.addEventListener('ended',()=>background.pause());
+  background.addEventListener('loadedmetadata',alignBackground);
+  background.addEventListener('error',()=>{background.hidden=true;console.warn('Splash background video could not load.',background.error);});
+  background.dataset.syncBound='true';
+  if(!video.paused)playBackground();
+ }
  const fallback=error=>{
   if(loader.hidden||loader.classList.contains('video-fallback'))return;
-  loader.classList.add('video-fallback');console.warn('Splash video could not play; showing fallback.',error);
+  loader.classList.add('video-fallback');background?.pause();console.warn('Splash video could not play; showing fallback.',error);
   clearTimeout(portalLoaderVideoWatchdog);portalLoaderVideoWatchdog=null;hidePortalLoader();
  };
  if(!video||typeof video.play!=='function'){fallback(new Error('Video playback is unavailable.'));return;}
@@ -76,6 +89,7 @@ function startSplashLoginTransition(loader){
   loader.querySelector('video')?.pause();
   loader.classList.remove('is-transitioning','video-fallback');
   document.body.classList.remove('splash-login-preloaded','splash-login-entering');
+  document.documentElement.classList.remove('portal-splash-active');document.body.classList.remove('portal-splash-active');
   portalLoaderMinimumMs=0;portalLoaderStartedAt=null;splashTransitionStarted=false;
  },reducedMotion?0:650);
 }
@@ -93,7 +107,7 @@ function hidePortalLoader(page=route()){
  }
  const remaining=portalLoaderMinimumMs-(performance.now()-(portalLoaderStartedAt??performance.now()));
  if(remaining>0){clearTimeout(portalLoaderHideTimer);portalLoaderHideTimer=window.setTimeout(()=>hidePortalLoader(page),remaining);return;}
- portalLoaderMinimumMs=0;clearTimeout(portalLoaderVideoWatchdog);portalLoaderVideoWatchdog=null;loader.classList.add('is-hiding');loader.setAttribute('aria-hidden','true');clearTimeout(portalLoaderHideTimer);portalLoaderHideTimer=window.setTimeout(()=>{loader.hidden=true;loader.querySelector('video')?.pause();portalLoaderStartedAt=null;},280);
+ portalLoaderMinimumMs=0;clearTimeout(portalLoaderVideoWatchdog);portalLoaderVideoWatchdog=null;loader.classList.add('is-hiding');loader.setAttribute('aria-hidden','true');clearTimeout(portalLoaderHideTimer);portalLoaderHideTimer=window.setTimeout(()=>{loader.hidden=true;loader.querySelectorAll('video').forEach(video=>video.pause());document.documentElement.classList.remove('portal-splash-active');document.body.classList.remove('portal-splash-active');portalLoaderStartedAt=null;},500);
 }
 function portalLoaderDuration(page){return ['investments','wallet','events','franchising'].includes(page)?3000:0;}
 function go(p){if(p==='korea-raffle'){location.assign('/moms-touch-korea-raffle');return;}showPortalLoader(portalLoaderDuration(p));if(route()===p){render();}else location.hash='/'+p;}

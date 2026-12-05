@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="{{ $visitorVerificationRequired ? '' : 'portal-splash-active' }}">
 <head>
 @php
     $assetManifest = json_decode(file_get_contents(public_path('assets/legacy/manifest.json')), true, 512, JSON_THROW_ON_ERROR);
@@ -48,7 +48,7 @@
 <link rel="stylesheet" href="{{ $assetManifest['visitor-verification.css'] }}">
 @endif
 </head>
-<body>
+<body class="{{ $visitorVerificationRequired ? '' : 'portal-splash-active' }}">
 @if($visitorVerificationRequired)
 <section id="visitor-verification" class="visitor-verification" role="dialog" aria-modal="true" aria-labelledby="visitor-verification-title">
  <div class="visitor-verification-panel">
@@ -61,7 +61,7 @@
  </div>
 </section>
 @endif
-<div id="portal-loader" class="portal-loader" role="status" aria-label="Loading Mom's Touch" aria-hidden="{{ $visitorVerificationRequired ? 'true' : 'false' }}" @if($visitorVerificationRequired) hidden @endif><div class="portal-loader-content"><video autoplay muted playsinline preload="auto" disablepictureinpicture aria-hidden="true"><source src="/Moms%20touch.mp4?v=20261205-splash" type="video/mp4"></video><img class="portal-loader-fallback" src="/assets/brand.webp" alt="Mom's Touch"></div><img class="portal-loader-brand" src="/assets/brand.webp" alt="" aria-hidden="true"></div>
+<div id="portal-loader" class="portal-loader" role="status" aria-label="Loading Mom's Touch" aria-hidden="{{ $visitorVerificationRequired ? 'true' : 'false' }}" @if($visitorVerificationRequired) hidden @endif><div class="portal-loader-content"><video class="portal-loader-foreground" autoplay muted playsinline preload="auto" disablepictureinpicture aria-hidden="true"><source src="{{ asset('Moms touch.mp4') }}" type="video/mp4"></video><img class="portal-loader-fallback" src="/assets/brand.webp" alt="Mom's Touch"><video class="portal-loader-background" muted playsinline preload="auto" disablepictureinpicture aria-hidden="true"><source src="{{ asset('Moms touch.mp4') }}" type="video/mp4"></video></div><img class="portal-loader-brand" src="/assets/brand.webp" alt="" aria-hidden="true"></div>
 <div id="app" @if($visitorVerificationRequired) hidden @endif></div><div id="modal-root" @if($visitorVerificationRequired) hidden @endif></div><div id="toast" role="status" aria-live="polite" @if($visitorVerificationRequired) hidden @endif></div>
 <script nonce="{{ request()->attributes->get('csp_nonce') }}">window.PORTAL_CONFIG = {laravel: true, financial_operations_enabled: @json((bool) config('portal.financial_operations_enabled')), registration_enabled: @json((bool) config('portal.registration_enabled')), google_login_enabled: @json((bool) config('services.google.client_id') && (bool) config('services.google.client_secret')), demo_deposit_qr: @json((bool) config('portal.deposit_qr_demo_mode')), web_push_public_key: @json(config('webpush.vapid.public_key')), visitor_verification_required: @json($visitorVerificationRequired), csrf: @json(csrf_token())};</script>
 @if($visitorVerificationRequired)
