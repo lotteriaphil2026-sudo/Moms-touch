@@ -888,3 +888,39 @@ body.splash-login-entering .auth-form-wrap{animation:splash-login-form-in 300ms 
   color:var(--muted);
   font-size:11px;
 }
+@media(max-width:800px){
+ .auth-page.auth-login{display:flex;flex-direction:column;width:100%;max-width:480px;min-height:100vh;min-height:100dvh;margin:0 auto;overflow:hidden;position:relative;background:linear-gradient(180deg,#fff9ef,#f9f5f1 45%,#f8f4f0);box-shadow:0 0 50px rgba(56,42,21,.07)}
+ .auth-login .auth-story{height:clamp(186px,46vw,226px);min-height:0;flex:none;isolation:isolate;overflow:hidden;padding:15px 0 12px 10.2%;border-radius:0 0 24px 24px;background-color:#ffc13d;background-image:linear-gradient(to right,#ffc13d,rgba(255,193,61,0) 28%),url('/assets/christmas-login-hero.webp');background-repeat:no-repeat;background-position:right center,right center;background-size:54% 100%,54% 100%}
+ .auth-login .auth-story:before,.auth-login .auth-story:after{position:absolute;z-index:1;color:#fff;pointer-events:none;opacity:.86;font-size:21px;line-height:1}
+ .auth-login .auth-story:before{content:'❄';top:36%;left:2%}
+ .auth-login .auth-story:after{content:'❄';top:4%;left:49%;right:auto;font-size:24px}
+ .auth-login .auth-story>a{position:relative;z-index:3;display:block;width:45%;max-width:192px;aspect-ratio:367/126;margin:-9px 0 4px -9px;padding:0;border:0;border-radius:0;background:transparent url('/assets/christmas-login-brand.webp') center/contain no-repeat;box-shadow:none}
+ .auth-login .auth-story .brand{position:absolute;inset:0;display:block;width:100%;max-width:none;height:100%;margin:0;opacity:0}
+ .auth-login .auth-story .story-copy{position:relative;z-index:2;max-width:56%;margin-top:0}
+ .auth-login .auth-story .eyebrow{font-size:clamp(7px,1.75vw,9px);letter-spacing:.12em;color:#654716}
+ .auth-login .auth-story h1{max-width:100%;margin-top:7px;color:#49331d;font-size:clamp(23px,6.1vw,31px);line-height:.99;letter-spacing:-1.3px}
+ .auth-login .auth-story p,.auth-login .story-foot,.auth-login .auth-food:before{display:none}
+ .auth-login .auth-food{display:none}
+ .auth-login .auth-form-wrap{flex:1;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;padding:0 4.6% calc(120px + env(safe-area-inset-bottom));background:transparent}
+ .auth-login .auth-back{position:static;align-self:flex-start;min-height:20px;margin:12px 12px 13px;padding:0;color:#696571;font-size:12px}
+ .auth-login .auth-back svg{width:15px;height:15px}
+ .auth-login .auth-content{display:flex;flex:1;flex-direction:column;width:100%;max-width:none;padding:22px 6.5% 24px;border:1px solid #fff;border-radius:26px 26px 0 0;background:linear-gradient(155deg,#fffdfb,#faf7f4 75%);box-shadow:0 1px 18px rgba(112,71,25,.08)}
+ .auth-login .auth-content .eyebrow{margin:0 0 12px;color:#946006;font-size:10px;letter-spacing:.13em}
+ .auth-login .auth-content h2{color:#322a23;font-size:clamp(27px,7vw,35px);line-height:1.08}
+ .auth-login .auth-content h2:after{content:' ❄';color:#4d7652;font-size:.62em;letter-spacing:0;vertical-align:middle}
+ .auth-login .auth-content>p{margin:7px 0 22px;color:#726c78;font-size:13px;line-height:1.45}
+ .auth-login .auth-content .field{margin:0 0 15px}
+ .auth-login .auth-content .field label{margin-bottom:6px;color:#55505c;font-size:13px}
+ .auth-login .auth-content .field input{min-height:47px;border:1px solid #d5ceca;border-radius:12px;background:transparent;padding:0 15px;font-size:16px}
+ .auth-login .auth-options{margin:0 0 18px}
+ .auth-login .auth-options a{color:#946006;font-size:13px}
+ .auth-login .auth-content .btn{min-height:49px;border-radius:15px;font-size:15px}
+ .auth-login .auth-alternate{margin:17px 0 7px;font-size:12px}
+ .auth-login .auth-foot{max-width:100%;margin:0;color:#726c78;font-size:12px;line-height:1.55}
+ .auth-login .google-login-card{left:50%;right:auto;bottom:0;width:min(100%,480px);max-width:480px;min-height:114px;align-items:center;overflow:hidden;padding:23px 16.5% calc(29px + env(safe-area-inset-bottom));border-radius:25px 25px 0 0;background:radial-gradient(ellipse at center,#ffd765,#ffbe2c 75%);box-shadow:0 -4px 12px rgba(201,152,28,.08);transform:translate(-50%,100%)}
+ .auth-login .google-login-card:before{content:'';position:absolute;z-index:0;inset:0;background:radial-gradient(circle at 10% 24px,rgba(255,250,222,.9) 0 2px,transparent 3px),radial-gradient(circle at 84% 22px,rgba(255,250,222,.9) 0 2px,transparent 3px),url('/assets/christmas-login-gift.webp') right bottom/22% auto no-repeat;pointer-events:none}
+ .auth-login .google-login-card:after{content:'';position:absolute;z-index:1;right:0;bottom:0;left:0;height:32px;background:#fffdf7;clip-path:polygon(0 55%,10% 42%,21% 68%,38% 50%,58% 77%,76% 43%,89% 61%,100% 42%,100% 100%,0 100%);pointer-events:none}
+ .auth-login .google-login-card.is-visible{transform:translate(-50%,0)}
+ .auth-login .google-login-button{position:relative;z-index:2;width:100%;min-height:53px;border-radius:22px;background:#fffdfb;color:#322a23;font-size:clamp(13px,3.45vw,17px);box-shadow:0 6px 12px rgba(136,83,0,.15)}
+ .auth-login .google-login-button svg{width:25px;height:25px}
+}
